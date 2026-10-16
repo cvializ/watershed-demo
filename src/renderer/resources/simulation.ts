@@ -118,8 +118,9 @@ export const createSimulationResource = (
   // republishes it bound to the new graph.
   setOrganicMatterDepositor(waterSimulation.addOrganicDeposit);
 
-  // The landscape's memory of standing water, bound to the same texture the painting system owns (its G channel
-  // is the memory's home) and the same graph the water it remembers is computed in.
+  // The landscape's memory of standing water, bound to the same texture the painting system owns
+  // (its G and B channels are the wetness and dryness memories' homes) and the same graph the
+  // water it remembers is computed in.
   const surfaceEvolution = createSurfaceEvolution(
     surfaceMaterialTexture,
     waterSimulation,

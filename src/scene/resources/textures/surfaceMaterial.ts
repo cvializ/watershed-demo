@@ -152,7 +152,7 @@ export type SurfaceMaterialTexture = {
   getTexture: () => THREE.Texture;
 
   /**
-   * Get the backing RGBA data array (R material id, G wetness memory, B reserved, A alpha).
+   * Get the backing RGBA data array (R material id, G wetness memory, B dryness memory, A alpha).
    * Callers may edit it in place, then call markNeedsUpdate to upload the change.
    */
   getRawData: () => Float32Array;
@@ -216,7 +216,11 @@ export type SurfaceMaterialTexture = {
  *   Filled by src/terrain/surfaceEvolution.ts from the simulation's water field, and what turns a
  *   grassed texel into marsh once a full day has stood wet there. Painting resets it; it rides
  *   every save path because they all carry the four channels.
- * - B channel: Reserved for future use
+ * - B channel: Dryness memory - in-game days a marshed texel has stood dry in a row, 0..1.
+ *   Filled by the same module and what turns a marshed texel back into grass once a full day has
+ *   passed dry there; a film of standing water resets it. Painting resets it too; like G it rides
+ *   every save path. Shaders never read G or B - the material tables key off R alone - so both
+ *   memories evolve without touching the render.
  * - A channel: Alpha (always 1.0)
  *
  * The ids are consecutive integers because every table that keys off them (friction in water-velocity.frag,
@@ -236,8 +240,8 @@ export const createSurfaceMaterialTexture = (
   // Initialize with grass (material type ID = 1.0)
   for (let i = 0; i < size * size; i++) {
     data[i * 4 + 0] = MATERIAL_TYPE_IDS.grass; // R: material type
-    data[i * 4 + 1] = 0.0; // G: reserved
-    data[i * 4 + 2] = 0.0; // B: reserved
+    data[i * 4 + 1] = 0.0; // G: wetness memory
+    data[i * 4 + 2] = 0.0; // B: dryness memory
     data[i * 4 + 3] = 1.0; // A: alpha
   }
 
@@ -285,10 +289,13 @@ export const createSurfaceMaterialTexture = (
             // Discrete painting: directly set the material ID with no blending
             const index = py * size + px;
             data[index * 4 + 0] = materialId;
-            // A painted stroke re-establishes the ground, so its wetness history restarts from
-            // nothing: without this, re-swarding a permanently wet cell would re-marshal it on
-            // the very next evolution check (see src/terrain/surfaceEvolution.ts).
+            // A painted stroke re-establishes the ground, so both of its histories restart from
+            // nothing: without the wetness reset, re-swarding a permanently wet cell would
+            // re-marshal it on the very next evolution check, and without the dryness reset a
+            // repainted marsh would re-grass before it has stood dry for a day of its own
+            // (see src/terrain/surfaceEvolution.ts).
             data[index * 4 + 1] = 0.0;
+            data[index * 4 + 2] = 0.0;
           }
         }
       }

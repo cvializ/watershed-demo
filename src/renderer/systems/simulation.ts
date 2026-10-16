@@ -137,7 +137,8 @@ export const simulationSystem: RendererSystem = (
   waterSimulation.compute(dt, gameTime);
 
   // Fold the frame's standing water into the landscape's memory of it: a grassed texel that has
-  // stood wet for an in-game day turns into marsh (src/terrain/surfaceEvolution.ts). Runs after
+  // stood wet for an in-game day turns into marsh, and a marsh that has stood dry for one turns
+  // back to grass (src/terrain/surfaceEvolution.ts). Runs after
   // the compute pass so the sample reads the water this frame committed.
   if (surfaceEvolution) {
     surfaceEvolution.step(gameTime, world.sunSpeed);
