@@ -9,6 +9,7 @@ import { getGameClock } from "@/renderer/resources/loop";
 import { trackWind } from "@/renderer/resources/wind";
 import {
   cloudSphereSystem,
+  surfaceEvolution,
   waterSimulation,
 } from "@/renderer/systems/init/simulation";
 import {
@@ -134,6 +135,13 @@ export const simulationSystem: RendererSystem = (
   waterSimulation.setTerrainRelaxRate(world.relaxRate);
 
   waterSimulation.compute(dt, gameTime);
+
+  // Fold the frame's standing water into the landscape's memory of it: a grassed texel that has
+  // stood wet for an in-game day turns into marsh (src/terrain/surfaceEvolution.ts). Runs after
+  // the compute pass so the sample reads the water this frame committed.
+  if (surfaceEvolution) {
+    surfaceEvolution.step(gameTime, world.sunSpeed);
+  }
 
   // Get dynamic height map (always needed for other materials)
   const dynamicHeightMap = waterSimulation.getDynamicHeightMapTexture();

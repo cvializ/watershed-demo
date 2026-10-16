@@ -8,13 +8,17 @@ import {
 import { MeshEnum, setMesh } from "@/scene/resources/mesh";
 import { setOrganicMatterDepositor } from "@/scene/resources/organicMatterDeposition";
 import { setSurfaceMaterialTexture } from "@/scene/resources/surfaceMaterialTexture";
-import { TERRAIN_SIZE } from "@/terrain/constants";
 import { setTexture, TextureEnum } from "@/scene/resources/texture";
 import { createDisplacementTextureResource } from "@/scene/resources/textures/displacement";
 import {
   createSurfaceMaterialTexture,
   type SurfaceMaterialTexture,
 } from "@/scene/resources/textures/surfaceMaterial";
+import { TERRAIN_SIZE } from "@/terrain/constants";
+import {
+  createSurfaceEvolution,
+  type SurfaceEvolution,
+} from "@/terrain/surfaceEvolution";
 import { logger } from "@/utils/logger";
 
 const SIM_SIZE = 512;
@@ -26,6 +30,7 @@ export const createSimulationResource = (
   waterSimulation: ReturnType<typeof createGpuWaterFlowSimulation>;
   cloudSphereSystem: ReturnType<typeof createCloudSphereSystem>;
   surfaceMaterialTexture: SurfaceMaterialTexture;
+  surfaceEvolution: SurfaceEvolution;
 } => {
   logger.info("[simulation:create]");
 
@@ -113,5 +118,19 @@ export const createSimulationResource = (
   // republishes it bound to the new graph.
   setOrganicMatterDepositor(waterSimulation.addOrganicDeposit);
 
-  return { waterSimulation, cloudSphereSystem, surfaceMaterialTexture };
+  // The landscape's memory of standing water, bound to the same texture the painting system owns (its G channel
+  // is the memory's home) and the same graph the water it remembers is computed in.
+  const surfaceEvolution = createSurfaceEvolution(
+    surfaceMaterialTexture,
+    waterSimulation,
+    renderer,
+    SIM_SIZE,
+  );
+
+  return {
+    waterSimulation,
+    cloudSphereSystem,
+    surfaceMaterialTexture,
+    surfaceEvolution,
+  };
 };

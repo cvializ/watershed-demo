@@ -11,6 +11,7 @@ import { GeneralObjectEnum } from "@/scene/resources/object";
 import { getObject } from "@/scene/resources/objectCache";
 import { getSurfaceMaterialTexture } from "@/scene/resources/surfaceMaterialTexture";
 import { createTerrainPainterFromSurfaceMaterial } from "@/terrain/paintTerrain";
+import { type SurfaceEvolution } from "@/terrain/surfaceEvolution";
 import { createTerrainPaintingManager } from "@/terrain/TerrainPaintingManager";
 import {
   createTerrainStateManager,
@@ -20,6 +21,9 @@ import { logger } from "@/utils/logger";
 
 export let waterSimulation: WaterFlowVisualization | null = null;
 export let cloudSphereSystem: CloudSphereSystem | null = null;
+// The runner for standing-water-to-marsh evolution (src/terrain/surfaceEvolution.ts), rebuilt
+// alongside the simulation on every load so it samples the graph it was recreated for.
+export let surfaceEvolution: SurfaceEvolution | null = null;
 let terrainStateManager: TerrainStateManager | null = null;
 
 // Type declarations for window globals used in debugging/testing
@@ -51,6 +55,7 @@ export const recreateSimulationWithSavedState = (
 
   waterSimulation = simulationResource.waterSimulation;
   cloudSphereSystem = simulationResource.cloudSphereSystem;
+  surfaceEvolution = simulationResource.surfaceEvolution;
 
   // Re-initialize terrain painting with new simulation
   const tm = createTerrainPaintingManager();
@@ -90,6 +95,7 @@ export const simulationInitSystem: RendererInitSystem = (
 
   waterSimulation = simulationResource.waterSimulation;
   cloudSphereSystem = simulationResource.cloudSphereSystem;
+  surfaceEvolution = simulationResource.surfaceEvolution;
 
   // createSimulationResource publishes the surface material manager on the scene
   // holder, so painting affects the SAME texture used by the water simulation

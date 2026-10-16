@@ -95,8 +95,9 @@ const MATERIAL_PROPERTIES: Record<SurfaceMaterialType, MaterialProperties> = {
 
 // Material type to numeric ID mapping for shader usage.
 // The infiltration, friction and erodibility tables key off these ids with thresholds halfway between
-// them, so a new id needs a new threshold in each of those tables.
-const MATERIAL_TYPE_IDS: Record<SurfaceMaterialType, number> = {
+// them, so a new id needs a new threshold in each of those tables. Exported so CPU-side readers (see
+// src/terrain/surfaceEvolution.ts) key off the same table the shaders repeat as literals.
+export const MATERIAL_TYPE_IDS: Record<SurfaceMaterialType, number> = {
   bareDirt: 0.0,
   grass: 1.0,
   rocks: 2.0,
@@ -151,6 +152,17 @@ export type SurfaceMaterialTexture = {
   getTexture: () => THREE.Texture;
 
   /**
+   * Get the backing RGBA data array (R material id, G wetness memory, B reserved, A alpha).
+   * Callers may edit it in place, then call markNeedsUpdate to upload the change.
+   */
+  getRawData: () => Float32Array;
+
+  /**
+   * Flag the texture dirty after an in-place edit of the array getRawData returns.
+   */
+  markNeedsUpdate: () => void;
+
+  /**
    * Get the material properties for a specific type.
    */
   getMaterialProperties: (
@@ -200,7 +212,10 @@ export type SurfaceMaterialTexture = {
  * Texture format:
  * - R channel: Material type ID (0.0 = bareDirt, 1.0 = grass, 2.0 = rocks, 3.0 = cultivated,
  *   4.0 = fallow, 5.0 = forest, 6.0 = marsh)
- * - G channel: Reserved for future use
+ * - G channel: Wetness memory - in-game days of standing water this texel has banked, 0..1.
+ *   Filled by src/terrain/surfaceEvolution.ts from the simulation's water field, and what turns a
+ *   grassed texel into marsh once a full day has stood wet there. Painting resets it; it rides
+ *   every save path because they all carry the four channels.
  * - B channel: Reserved for future use
  * - A channel: Alpha (always 1.0)
  *
@@ -270,6 +285,10 @@ export const createSurfaceMaterialTexture = (
             // Discrete painting: directly set the material ID with no blending
             const index = py * size + px;
             data[index * 4 + 0] = materialId;
+            // A painted stroke re-establishes the ground, so its wetness history restarts from
+            // nothing: without this, re-swarding a permanently wet cell would re-marshal it on
+            // the very next evolution check (see src/terrain/surfaceEvolution.ts).
+            data[index * 4 + 1] = 0.0;
           }
         }
       }
@@ -289,6 +308,14 @@ export const createSurfaceMaterialTexture = (
 
     getTexture: (): THREE.Texture => {
       return texture;
+    },
+
+    getRawData: (): Float32Array => {
+      return data;
+    },
+
+    markNeedsUpdate: (): void => {
+      texture.needsUpdate = true;
     },
 
     getMaterialProperties: (type: SurfaceMaterialType): MaterialProperties => {
