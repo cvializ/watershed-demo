@@ -90,6 +90,22 @@ export const TerrainPaintingControls = ({
             </li>
           </>
         );
+      case "marsh":
+        return (
+          <>
+            <li>
+              Infiltration: 0.95 (aerated peat and root channels; the thirstiest
+              ground in the table)
+            </li>
+            <li>
+              Friction: 1.8 (a reed the flow has to push through; the slowest)
+            </li>
+            <li>
+              Erodibility: 0.12 (one matted rhizome mat rather than loose soil;
+              only rock holds better)
+            </li>
+          </>
+        );
       default:
         return (
           <>
@@ -124,6 +140,7 @@ export const TerrainPaintingControls = ({
           <option value="cultivated">Cultivated</option>
           <option value="fallow">Fallow</option>
           <option value="forest">Forest</option>
+          <option value="marsh">Marsh</option>
         </select>
       </div>
 

@@ -230,6 +230,10 @@ export const GameUI = ({ world }: GameUiProps) => {
               title="Relaxation rate for terrain repose (fraction per pass)"
             />
           </div>
+          <div style={styles.dayCountSection}>
+            <span style={styles.label}>Day: </span>
+            <span style={styles.value}>{world.dayCount}</span>
+          </div>
           <div style={styles.sunAngleSection}>
             <span style={styles.label}>Sun Angle: </span>
             <span style={styles.value}>
@@ -583,6 +587,11 @@ const styles = {
   slider: {
     width: "100px",
     cursor: "pointer",
+  } satisfies React.CSSProperties,
+  dayCountSection: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
   } satisfies React.CSSProperties,
   sunAngleSection: {
     display: "flex",

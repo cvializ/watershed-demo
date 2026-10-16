@@ -30,6 +30,7 @@ const float MATERIAL_ROCKS = 2.0;
 const float MATERIAL_CULTIVATED = 3.0;
 const float MATERIAL_FALLOW = 4.0;
 const float MATERIAL_FOREST = 5.0;
+const float MATERIAL_MARSH = 6.0;
 
 // Material infiltration rates (how quickly water soaks into ground)
 // Higher = more absorption, less surface flow
@@ -44,6 +45,11 @@ const float INFILTRATION_FALLOW = 0.55;
 // root channels and burrows through it, so a storm soaks down instead of running off. Rock stays the outlier
 // at the other end, and forest never reaches it - a bare, sealed surface is what sheds water.
 const float INFILTRATION_FOREST = 0.9;
+// A fen beats even woodland: an uncompact ed peat and rhizome mat, honeycombed with root channels and burrows,
+// and never once turned over. It stays wet all the same - the catchment above it and the seepage under it deliver
+// water faster than even this can pass it, which is why the thirstiest surface in the table is also the one most
+// likely to be standing in water.
+const float INFILTRATION_MARSH = 0.95;
 
 // Get infiltration rate based on material
 float getInfiltrationRate(vec2 uv) {
@@ -60,8 +66,10 @@ float getInfiltrationRate(vec2 uv) {
         return INFILTRATION_CULTIVATED;
     } else if (materialType < 4.5) {
         return INFILTRATION_FALLOW;
-    } else {
+    } else if (materialType < 5.5) {
         return INFILTRATION_FOREST;
+    } else {
+        return INFILTRATION_MARSH;
     }
 }
 

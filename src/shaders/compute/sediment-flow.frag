@@ -61,10 +61,14 @@ const float ERODIBILITY_ROCKS = 0.1; // rock resists being cut almost entirely
 // over undisturbed soil, so it still holds a little better than bare dirt, just not by much.
 const float ERODIBILITY_CULTIVATED = 0.4;
 const float ERODIBILITY_FALLOW = 0.85;
-// Woodland is the best a soil can do short of being stone: unturned ground, a duff layer knitting the surface
+// Woodland is the best a dry soil can do short of being stone: unturned ground, a duff layer knitting the surface
 // together, and roots deep enough to anchor it against a channel's shear. It still gives up soil twice as readily
 // as rock does, since it is still soil - but half as readily as a sward.
 const float ERODIBILITY_FOREST = 0.15;
+// A fen holds better than anything else that is still soil: the bed is one matted, cohesive thing of rhizome and
+// root-bound peat rather than loose earth, so a channel has to tear the mat itself rather than wash grains out of
+// it. Rock is still the only surface that resists cutting better, since rock is not soil at all.
+const float ERODIBILITY_MARSH = 0.12;
 
 const float DEPOSITION_FACTOR_BARE_DIRT = 1.0; // baseline settling
 const float DEPOSITION_FACTOR_GRASS = 1.5; // stems trap sediment (A9)
@@ -76,6 +80,9 @@ const float DEPOSITION_FACTOR_FALLOW = 1.1;
 // And the same catch as a sward's, only better: litter, bramble and trunk bases make a rougher, deeper filter
 // than grass stems, so quiescent water over woodland drops its load sooner.
 const float DEPOSITION_FACTOR_FOREST = 1.8;
+// And the deepest filter of all: a reedbed is denser at the bed than a wood is, with no clear aisle under it, so
+// quiescent water over a fen drops its load sooner than over any other surface in the table.
+const float DEPOSITION_FACTOR_MARSH = 1.9;
 
 const float CAPACITY_CEILING = 0.25; // depth * speed is unbounded: capacity has to saturate (A6)
 const float STILL_WATER_BOOST = 8.0; // settling multiplier in still water (A7, section 4.5)
@@ -104,8 +111,10 @@ float erodibilityOf(float materialId) {
         return ERODIBILITY_CULTIVATED;
     } else if (materialId < 4.5) {
         return ERODIBILITY_FALLOW;
-    } else {
+    } else if (materialId < 5.5) {
         return ERODIBILITY_FOREST;
+    } else {
+        return ERODIBILITY_MARSH;
     }
 }
 
@@ -124,8 +133,10 @@ float depositionFactorOf(float materialId) {
         return DEPOSITION_FACTOR_CULTIVATED;
     } else if (materialId < 4.5) {
         return DEPOSITION_FACTOR_FALLOW;
-    } else {
+    } else if (materialId < 5.5) {
         return DEPOSITION_FACTOR_FOREST;
+    } else {
+        return DEPOSITION_FACTOR_MARSH;
     }
 }
 

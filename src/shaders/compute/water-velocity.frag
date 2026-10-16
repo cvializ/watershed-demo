@@ -13,6 +13,7 @@ const float MATERIAL_ROCKS = 2.0;
 const float MATERIAL_CULTIVATED = 3.0;
 const float MATERIAL_FALLOW = 4.0;
 const float MATERIAL_FOREST = 5.0;
+const float MATERIAL_MARSH = 6.0;
 
 // Material friction coefficients (higher = slower flow)
 const float FRICTION_BARE_DIRT = 1.0;
@@ -26,6 +27,10 @@ const float FRICTION_FALLOW = 1.05;
 // and whatever reaches the bed then crosses leaf litter, undergrowth and trunk bases. Nothing here is worn
 // smooth, so a sheet over forest crawls compared with one over a sward.
 const float FRICTION_FOREST = 1.6;
+// A reedbed is the slowest surface in the table: a stand of sedge and reed the water has to push through, over
+// soft hummocky ground, with nothing worn smooth anywhere on it. Even a wood, with a whole canopy to fall
+// through, gives a sheet less to fight than this.
+const float FRICTION_MARSH = 1.8;
 
 // Get friction based on material
 float getMaterialFriction(vec2 uv) {
@@ -42,8 +47,10 @@ float getMaterialFriction(vec2 uv) {
         return FRICTION_CULTIVATED;
     } else if (materialType < 4.5) {
         return FRICTION_FALLOW;
-    } else {
+    } else if (materialType < 5.5) {
         return FRICTION_FOREST;
+    } else {
+        return FRICTION_MARSH;
     }
 }
 

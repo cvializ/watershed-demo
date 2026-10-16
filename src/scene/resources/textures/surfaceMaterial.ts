@@ -13,6 +13,7 @@ const SURFACE_MATERIAL_TYPES = [
   "cultivated",
   "fallow",
   "forest",
+  "marsh",
 ] as const;
 
 export type SurfaceMaterialType = (typeof SURFACE_MATERIAL_TYPES)[number];
@@ -74,10 +75,21 @@ const MATERIAL_PROPERTIES: Record<SurfaceMaterialType, MaterialProperties> = {
     // Woodland: a canopy, an understorey and a duff layer over rooted ground nobody has turned over. Nothing
     // here is compacted, and nothing here is smooth, so rain finds root channels to soak down through while
     // overland flow has to push through litter, bramble and trunks to get anywhere - the slowest, thirstiest
-    // surface in the table, and the one a storm has the least chance of cutting into.
-    infiltrationRate: 0.9, // Best absorption in the table: deeper roots and a litter mat beat a sward
-    frictionCoefficient: 1.6, // Slowest flow: canopy, undergrowth and rough duff all get in the water's way
+    // surface short of a reedbed, and the one a storm has the least chance of cutting into among the dry grounds.
+    infiltrationRate: 0.9, // Best absorption among the dry grounds: deeper roots and a litter mat beat a sward
+    frictionCoefficient: 1.6, // Slowest flow on dry ground: canopy, undergrowth and rough duff all block the way
     color: [0.04, 0.18, 0.06], // Dark green (a stand of trees seen from above)
+  },
+  marsh: {
+    // Fen/reedbed: dense sedge and reed over waterlogged peat and muck, crossed by rhizome mats, root channels
+    // and burrows and never once turned over or compacted. Two things about it are worth being clear-eyed over.
+    // It stays wet - not because it drinks slowly, but because the catchment above it and the seepage under it
+    // deliver water faster than even this mat can pass it, so a marsh is the thirstiest ground in the table AND
+    // the one you are most likely to see standing in water. And it resists being cut because the bed is a single
+    // matted, cohesive thing rather than loose soil: roots hold the surface down against a channel's shear.
+    infiltrationRate: 0.95, // Best in the table: an aerated peat and root mat that nothing has ever compacted
+    frictionCoefficient: 1.8, // Slowest in the table: a stand of reed and sedge the water has to push through
+    color: [0.28, 0.38, 0.22], // Dull reed green (a fen seen from above, greyer and browner than a sward)
   },
 };
 
@@ -91,6 +103,7 @@ const MATERIAL_TYPE_IDS: Record<SurfaceMaterialType, number> = {
   cultivated: 3.0,
   fallow: 4.0,
   forest: 5.0,
+  marsh: 6.0,
 };
 
 /**
@@ -186,10 +199,14 @@ export type SurfaceMaterialTexture = {
  *
  * Texture format:
  * - R channel: Material type ID (0.0 = bareDirt, 1.0 = grass, 2.0 = rocks, 3.0 = cultivated,
- *   4.0 = fallow, 5.0 = forest)
+ *   4.0 = fallow, 5.0 = forest, 6.0 = marsh)
  * - G channel: Reserved for future use
  * - B channel: Reserved for future use
  * - A channel: Alpha (always 1.0)
+ *
+ * The ids are consecutive integers because every table that keys off them (friction in water-velocity.frag,
+ * infiltration in water-height.frag, erodibility and deposition in sediment-flow.frag) resolves an id with a
+ * `< n + 0.5` chain, so a new material needs the next integer plus a matching threshold in each of those.
  *
  * @param size - Texture resolution (should match simulation grid size)
  * @param terrainSize - Physical size of the terrain in world units

@@ -11,6 +11,7 @@ import {
   DEPOSITION_FACTOR_FALLOW,
   DEPOSITION_FACTOR_FOREST,
   DEPOSITION_FACTOR_GRASS,
+  DEPOSITION_FACTOR_MARSH,
   DEPOSITION_FACTOR_ROCKS,
   depositionFactorOf,
   DIRECTION_STEPS,
@@ -20,6 +21,7 @@ import {
   ERODIBILITY_FALLOW,
   ERODIBILITY_FOREST,
   ERODIBILITY_GRASS,
+  ERODIBILITY_MARSH,
   ERODIBILITY_ROCKS,
   erodibilityOf,
   MATERIAL_BARE_DIRT,
@@ -27,6 +29,7 @@ import {
   MATERIAL_FALLOW,
   MATERIAL_FOREST,
   MATERIAL_GRASS,
+  MATERIAL_MARSH,
   MATERIAL_ROCKS,
   SLOPE_GAIN,
   STILL_WATER_BOOST,
@@ -182,6 +185,7 @@ test.describe("the reference model mirrors sediment-flow.frag", () => {
     expect(glslConstant("ERODIBILITY_CULTIVATED")).toBe(ERODIBILITY_CULTIVATED);
     expect(glslConstant("ERODIBILITY_FALLOW")).toBe(ERODIBILITY_FALLOW);
     expect(glslConstant("ERODIBILITY_FOREST")).toBe(ERODIBILITY_FOREST);
+    expect(glslConstant("ERODIBILITY_MARSH")).toBe(ERODIBILITY_MARSH);
     expect(glslConstant("DEPOSITION_FACTOR_BARE_DIRT")).toBe(
       DEPOSITION_FACTOR_BARE_DIRT,
     );
@@ -200,6 +204,9 @@ test.describe("the reference model mirrors sediment-flow.frag", () => {
     expect(glslConstant("DEPOSITION_FACTOR_FOREST")).toBe(
       DEPOSITION_FACTOR_FOREST,
     );
+    expect(glslConstant("DEPOSITION_FACTOR_MARSH")).toBe(
+      DEPOSITION_FACTOR_MARSH,
+    );
 
     // Thresholds are what make the ids and the tables agree; a reworked comparison is a material change.
     expect(shaderSource).toContain("materialId < 0.5");
@@ -207,6 +214,7 @@ test.describe("the reference model mirrors sediment-flow.frag", () => {
     expect(shaderSource).toContain("materialId < 2.5");
     expect(shaderSource).toContain("materialId < 3.5");
     expect(shaderSource).toContain("materialId < 4.5");
+    expect(shaderSource).toContain("materialId < 5.5");
 
     // And the ids themselves come from the texture encoder, not from this file.
     const surfaceMaterialSource = readFileSync(
@@ -220,6 +228,7 @@ test.describe("the reference model mirrors sediment-flow.frag", () => {
       [MATERIAL_CULTIVATED, "cultivated"],
       [MATERIAL_FALLOW, "fallow"],
       [MATERIAL_FOREST, "forest"],
+      [MATERIAL_MARSH, "marsh"],
     ] as const) {
       expect(surfaceMaterialSource).toContain(`${name}: ${id.toFixed(1)}`);
     }
@@ -267,6 +276,25 @@ test.describe("the reference model mirrors sediment-flow.frag", () => {
       erodibilityOf(MATERIAL_ROCKS),
     );
     expect(depositionFactorOf(MATERIAL_FOREST)).toBeGreaterThan(
+      DEPOSITION_FACTOR_GRASS,
+    );
+
+    // Marsh is defined the same way woodland is - against the two vegetated grounds it beats - so a fen holds
+    // and traps better than either a sward or a wood, while rock still resists cutting best of all (it is not
+    // soil). Nothing in the table may resist cutting better than a marsh does while still being soil.
+    expect(erodibilityOf(MATERIAL_MARSH)).toBeLessThan(
+      erodibilityOf(MATERIAL_FOREST),
+    );
+    expect(erodibilityOf(MATERIAL_MARSH)).toBeLessThan(
+      erodibilityOf(MATERIAL_GRASS),
+    );
+    expect(erodibilityOf(MATERIAL_MARSH)).toBeGreaterThan(
+      erodibilityOf(MATERIAL_ROCKS),
+    );
+    expect(depositionFactorOf(MATERIAL_MARSH)).toBeGreaterThan(
+      DEPOSITION_FACTOR_FOREST,
+    );
+    expect(depositionFactorOf(MATERIAL_MARSH)).toBeGreaterThan(
       DEPOSITION_FACTOR_GRASS,
     );
   });

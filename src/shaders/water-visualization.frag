@@ -376,6 +376,7 @@ vec3 getTerrainMaterialColor(vec2 uv, vec2 field) {
     vec3 colorRocks = vec3(0.5, 0.5, 0.6);      // Grayish
     vec3 colorFallow = vec3(0.55, 0.42, 0.12);  // Dark yellow (stubble on rested ground)
     vec3 colorForest = vec3(0.04, 0.18, 0.06);  // Dark green (closed canopy, seen from above)
+    vec3 colorMarsh = vec3(0.28, 0.38, 0.22);    // Dull reed green (a fen, seen from above)
     
     // Return color based on material type
     if (materialType < 0.5) {
@@ -390,8 +391,10 @@ vec3 getTerrainMaterialColor(vec2 uv, vec2 field) {
         return cropColor(field);
     } else if (materialType < 4.5) {
         return colorFallow;
-    } else {
+    } else if (materialType < 5.5) {
         return colorForest;
+    } else {
+        return colorMarsh;
     }
 }
 

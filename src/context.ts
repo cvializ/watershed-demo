@@ -12,6 +12,10 @@ export const createGameWorldContext = () => ({
   visualizationMode: 4, // Default to Water Flow mode
   sunAngle: 0,
   sunSpeed: 0.5, // Radians per second
+  // Whole sun orbits completed since the simulation started (or since the
+  // last load). Incremented each time sunAngle wraps past 2π, so a long
+  // frame cannot skip a day. Serializable, so save/load keeps the count.
+  dayCount: 0,
   sunPosition: {
     x: 0,
     y: 0,

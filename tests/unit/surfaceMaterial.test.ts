@@ -24,6 +24,7 @@ const SURFACE_MATERIAL_TYPES: SurfaceMaterialType[] = [
   "cultivated",
   "fallow",
   "forest",
+  "marsh",
 ];
 
 /** A brush stroke big enough to cover a whole texel of this grid. */
@@ -83,6 +84,7 @@ test.describe("cultivated and fallow ground", () => {
       ["cultivated", 3.0],
       ["fallow", 4.0],
       ["forest", 5.0],
+      ["marsh", 6.0],
     ]);
   });
 
@@ -199,14 +201,14 @@ test.describe("woodland", () => {
     expect(green).toBeLessThan(0.4);
   });
 
-  test("is the thirstiest and slowest ground in the table", () => {
+  test("is the thirstiest and slowest ground in the table short of a fen", () => {
     const surface = createSurfaceMaterialTexture(SIZE, TERRAIN_SIZE);
     const forest = surface.getMaterialProperties("forest");
 
-    // A closed canopy over unturned, deeply rooted ground: nothing else in the table soaks or slows a sheet
-    // flow better, so every other substance sits below forest on both counts.
+    // A closed canopy over unturned, deeply rooted ground: nothing soaks or slows a sheet flow better short of
+    // a reedbed, so every substance except marsh sits below forest on both counts.
     for (const materialType of SURFACE_MATERIAL_TYPES) {
-      if (materialType === "forest") {
+      if (materialType === "forest" || materialType === "marsh") {
         continue;
       }
 
@@ -220,7 +222,7 @@ test.describe("woodland", () => {
     }
   });
 
-  test("an id past the end of the table resolves to forest, the nearest real substance", () => {
+  test("a stored id between two substances resolves to the nearer one", () => {
     const surface = createSurfaceMaterialTexture(SIZE, TERRAIN_SIZE);
     const data = (surface.getTexture().image as { data: Float32Array }).data;
 
@@ -232,5 +234,73 @@ test.describe("woodland", () => {
     }
 
     expect(surface.getMaterialAtPosition(20, 20)).toBe("forest");
+  });
+});
+
+test.describe("marsh", () => {
+  test("paints a fen, reads it back, and keeps it through a save round trip", () => {
+    const surface = createSurfaceMaterialTexture(SIZE, TERRAIN_SIZE);
+
+    surface.paint(20, 20, "marsh", BRUSH_RADIUS);
+    expect(surface.getMaterialAtPosition(20, 20)).toBe("marsh");
+
+    // Export/import is the save path: a painted fen has to come back as marsh, or a reloaded scene would
+    // quietly turn every wetland into something else.
+    const saved = surface.exportToJson();
+    expect(surface.importFromJson(saved)).toBe(true);
+    expect(surface.getMaterialAtPosition(20, 20)).toBe("marsh");
+
+    surface.clear();
+    expect(surface.getMaterialAtPosition(20, 20)).toBe("grass");
+  });
+
+  test("is the thirstiest and slowest ground in the table", () => {
+    const surface = createSurfaceMaterialTexture(SIZE, TERRAIN_SIZE);
+    const marsh = surface.getMaterialProperties("marsh");
+
+    // A reedbed over uncompact ed peat: nothing soaks a sheet better or gives it more to push through, so every
+    // other substance - woodland included - sits below marsh on both counts.
+    for (const materialType of SURFACE_MATERIAL_TYPES) {
+      if (materialType === "marsh") {
+        continue;
+      }
+
+      const properties = surface.getMaterialProperties(materialType);
+      expect(marsh.infiltrationRate).toBeGreaterThan(
+        properties.infiltrationRate,
+      );
+      expect(marsh.frictionCoefficient).toBeGreaterThan(
+        properties.frictionCoefficient,
+      );
+    }
+  });
+
+  test("is a dull reed green, darker than a sward and lighter than a stand of trees", () => {
+    const surface = createSurfaceMaterialTexture(SIZE, TERRAIN_SIZE);
+    const marsh = surface.getMaterialProperties("marsh");
+    const grass = surface.getMaterialProperties("grass");
+    const forest = surface.getMaterialProperties("forest");
+    const [red, green, blue] = marsh.color;
+
+    // Green still leads, so a fen reads as vegetation rather than as soil or stone, and it sits between grass's
+    // bright sward and forest's dark canopy so a painted marsh cannot be mistaken for either neighbour.
+    expect(green).toBeGreaterThan(red);
+    expect(green).toBeGreaterThan(blue);
+    expect(green).toBeLessThan(grass.color[1]);
+    expect(green).toBeGreaterThan(forest.color[1]);
+  });
+
+  test("a stored id past the end of the table resolves to marsh, the nearest real substance", () => {
+    const surface = createSurfaceMaterialTexture(SIZE, TERRAIN_SIZE);
+    const data = (surface.getTexture().image as { data: Float32Array }).data;
+
+    // 6.7 is past every painted id, but it is nearer marsh's 6.0 than forest's 5.0, so a hand-edited save file
+    // holding it should still read as wetland rather than as whatever a fallthrough case returned.
+    surface.clear();
+    for (let index = 0; index < SIZE * SIZE; index++) {
+      data[index * 4] = 6.7;
+    }
+
+    expect(surface.getMaterialAtPosition(20, 20)).toBe("marsh");
   });
 });

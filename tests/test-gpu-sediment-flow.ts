@@ -42,14 +42,15 @@ type ScalarField = (column: number, row: number) => number;
 
 // Material ids exactly as src/scene/resources/textures/surfaceMaterial.ts encodes them in
 // surfaceMaterialMap.r. sediment-flow.frag keys its erodibility and deposition tables off these values with the
-// same threshold chain (< 0.5 / < 1.5 / < 2.5 / < 3.5 / < 4.5 / else) that water-velocity.frag uses (plan A9),
-// so this is the only encoding a painted bank can reach the shader as.
+// same threshold chain (< 0.5 / < 1.5 / < 2.5 / < 3.5 / < 4.5 / < 5.5 / else) that water-velocity.frag uses (plan
+// A9), so this is the only encoding a painted bank can reach the shader as.
 const MATERIAL_BARE_DIRT = 0.0;
 const MATERIAL_GRASS = 1.0;
 const MATERIAL_ROCKS = 2.0;
 const MATERIAL_CULTIVATED = 3.0;
 const MATERIAL_FALLOW = 4.0;
 const MATERIAL_FOREST = 5.0;
+const MATERIAL_MARSH = 6.0;
 
 type FixtureFields = {
   baseHeight: ScalarField;
@@ -474,7 +475,7 @@ const runAndAudit = (
 // Scenarios below. The completion marker carries this count, so it can only be reached by actually running
 // every scenario rather than by a flag assignment that happens to sit after the assertions.
 let completedScenarios = 0;
-const SCENARIO_COUNT = 16;
+const SCENARIO_COUNT = 17;
 
 const channelBedAt = (column: number): number =>
   Math.max(BEDROCK, 0.95 - 0.02 * column);
@@ -904,6 +905,79 @@ await test("a wood holds its bank better than the sward next to it, and by more 
 });
 completedScenarios += 1;
 
+await test("a fen holds its bank better than anything else that is still soil", async () => {
+  // Marsh is defined by beating the two vegetated grounds beside it rather than by sitting between them, so both
+  // comparisons are against an anchor the suite already measures: a reedbed gives up soil less readily than a
+  // sward (erodibility 0.12 against 0.3) and less readily again than a wood (0.12 against 0.15), while rock
+  // still resists cutting best of all. One first pass with detach wide open, and the runs differ only in the
+  // material painted into the bank band, so what is measured is the erodibility table (A9).
+  const grassyBank = createSedimentGraph({
+    ...bankBase,
+    material: (column) =>
+      inBand(column, BANK_BAND) ? MATERIAL_GRASS : MATERIAL_BARE_DIRT,
+  });
+  const woodedBank = createSedimentGraph({
+    ...bankBase,
+    material: (column) =>
+      inBand(column, BANK_BAND) ? MATERIAL_FOREST : MATERIAL_BARE_DIRT,
+  });
+  const fenBank = createSedimentGraph({
+    ...bankBase,
+    material: (column) =>
+      inBand(column, BANK_BAND) ? MATERIAL_MARSH : MATERIAL_BARE_DIRT,
+  });
+
+  withFastExchange(grassyBank);
+  withFastExchange(woodedBank);
+  withFastExchange(fenBank);
+
+  computeOnce(grassyBank);
+  computeOnce(woodedBank);
+  computeOnce(fenBank);
+
+  const grassBandErosion = bandExchange(
+    readPixels(grassyBank, grassyBank.sedimentFlowVariable),
+    BANK_BAND,
+    -1,
+  );
+  const woodBandErosion = bandExchange(
+    readPixels(woodedBank, woodedBank.sedimentFlowVariable),
+    BANK_BAND,
+    -1,
+  );
+  const fenBandErosion = bandExchange(
+    readPixels(fenBank, fenBank.sedimentFlowVariable),
+    BANK_BAND,
+    -1,
+  );
+
+  assertRatio(
+    fenBandErosion,
+    grassBandErosion,
+    0.12 / 0.3, // A9: marsh erodibility / grass erodibility - less than half as much soil given up
+    0.02,
+    "marsh vs grass erosion in the bank band",
+  );
+  assertRatio(
+    fenBandErosion,
+    woodBandErosion,
+    0.12 / 0.15, // ...and less again than a wood, so a fen is the best a soil does short of stone
+    0.02,
+    "marsh vs wood erosion in the bank band",
+  );
+  // ...and the difference is real, not a pair of runs that simply ran out of loose sediment in one pass.
+  assert(
+    grassBandErosion > 0.0,
+    `grassy bank band eroded nothing: ${String(grassBandErosion)}`,
+  );
+
+  // No bank may buy its resistance with mass: all three keep conserving over a long run.
+  runAndAudit(grassyBank, 150);
+  runAndAudit(woodedBank, 150);
+  runAndAudit(fenBank, 150);
+});
+completedScenarios += 1;
+
 await test("vegetation traps sediment that bare soil and rock let travel on", async () => {
   // Deposition factor only: with no flow at all nothing can be exported or eroded, so whatever the bed gains
   // in the band settled out of the seeded load, and its rate carries depositionFactor (A9).
@@ -915,8 +989,8 @@ await test("vegetation traps sediment that bare soil and rock let travel on", as
 
     // Pinned rather than inherited, because this scenario reads a ratio out of one pass and that only works while
     // no cell saturates against `carried`: settling is bounded by dtScale * settleRate * factor * 8 (dry cells get
-    // the still-water boost), so the measured table stays honest only below settleRate = 1 / (8 * 1.8) - and 1.8
-    // is forest, the largest factor in the table. Inheriting the module default would mean a later retune of
+    // the still-water boost), so the measured table stays honest only below settleRate = 1 / (8 * 1.9) - and 1.9
+    // is marsh, the largest factor in the table. Inheriting the module default would mean a later retune of
     // A8's rates silently turns this assertion into 1.0 == 1.0.
     graph.sedimentUniforms.settleRate.value = 0.06;
 
@@ -969,6 +1043,16 @@ await test("vegetation traps sediment that bare soil and rock let travel on", as
     1.8, // A9: forest deposition factor - the strongest trap in the table
     0.02,
     "forest vs dirt settling in one pass",
+  );
+
+  // And a fen out-traps even a wood: a reedbed is dense right down to the bed, with no clear aisle under it, so
+  // quiescent water over a fen drops its load sooner than over any other surface in the table.
+  assertRatio(
+    settledIn(MATERIAL_MARSH),
+    dirtDeposited,
+    1.9, // A9: marsh deposition factor - the strongest trap in the table
+    0.02,
+    "marsh vs dirt settling in one pass",
   );
 });
 completedScenarios += 1;

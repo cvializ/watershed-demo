@@ -14,9 +14,13 @@ import { getObject } from "@/scene/resources/objectCache";
 const updateSunAngle = (world: GameWorldContext, dt: number): void => {
   world.sunAngle += world.sunSpeed * dt;
 
-  // Keep angle within 0 to 2π range
+  // Keep angle within 0 to 2π range, counting each full rotation as a day.
+  // Use floor division so even a huge delta (or a raised sun speed) cannot
+  // skip a day the way a single subtraction would.
   if (world.sunAngle >= Math.PI * 2) {
-    world.sunAngle -= Math.PI * 2;
+    const completedRotations = Math.floor(world.sunAngle / (Math.PI * 2));
+    world.sunAngle -= completedRotations * Math.PI * 2;
+    world.dayCount += completedRotations;
   }
 
   // Orbit on the star sphere itself, so the sun stays at the same radius as
