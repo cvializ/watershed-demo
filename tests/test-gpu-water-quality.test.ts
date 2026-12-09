@@ -14,6 +14,5 @@ test("gpu-water-quality page should load without errors", async ({ page }) => {
   await page.waitForFunction(
     () => Number(document.body.dataset.waterQualityTestsComplete ?? "0") >= 35,
     null,
-    { timeout: 180_000 },
   );
 });

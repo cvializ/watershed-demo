@@ -17,6 +17,5 @@ test("gpu-sediment-save-load page should load without errors", async ({
     () =>
       Number(document.body.dataset.sedimentSaveLoadTestsComplete ?? "0") >= 3,
     null,
-    { timeout: 180_000 },
   );
 });

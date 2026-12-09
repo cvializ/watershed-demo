@@ -13,6 +13,5 @@ test("gpu-sediment-flow page should load without errors", async ({ page }) => {
   await page.waitForFunction(
     () => Number(document.body.dataset.sedimentFlowTestsComplete ?? "0") > 0,
     null,
-    { timeout: 180_000 },
   );
 });

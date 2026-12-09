@@ -16,6 +16,5 @@ test("gpu-substance-save-load page should load without errors", async ({
     () =>
       Number(document.body.dataset.substanceSaveLoadTestsComplete ?? "0") >= 6,
     null,
-    { timeout: 180_000 },
   );
 });
