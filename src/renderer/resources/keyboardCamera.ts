@@ -1,4 +1,4 @@
-import type { OrbitControls } from "three/examples/jsm/Addons.js";
+import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import * as THREE from "three";
 import { hasComponent } from "bitecs";
