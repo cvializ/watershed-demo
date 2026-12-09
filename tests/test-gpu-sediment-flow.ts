@@ -370,6 +370,8 @@ type PassAudit = {
   scheduledDeltaSum: number;
   bedSum: number;
   worstFloorViolation: number; // largest amount by which the bed beat bedrock, if any
+  minScheduledDelta: number; // most negative delta this pass scheduled: erosion
+  maxScheduledDelta: number; // most positive delta this pass scheduled: deposition
 };
 
 const auditPass = (graph: SedimentGraph, passIndex: number): PassAudit => {
@@ -377,12 +379,17 @@ const auditPass = (graph: SedimentGraph, passIndex: number): PassAudit => {
   const bedPixels = readPixels(graph, graph.heightMapVariable);
 
   let worstFloorViolation = 0.0;
+  let minScheduledDelta = 0.0; // seeded at 0 so an all-zero pass reports "no exchange", not a false positive
+  let maxScheduledDelta = 0.0;
   for (let texel = 0; texel < WIDTH * WIDTH; texel++) {
     const channelIndex = texel * 4;
     const load = sedimentPixels[channelIndex + CHANNEL_LOAD];
     const scheduledDelta =
       sedimentPixels[channelIndex + CHANNEL_SCHEDULED_DELTA];
     const bed = bedPixels[channelIndex];
+
+    minScheduledDelta = Math.min(minScheduledDelta, scheduledDelta);
+    maxScheduledDelta = Math.max(maxScheduledDelta, scheduledDelta);
 
     assert(
       Number.isFinite(load) &&
@@ -422,6 +429,8 @@ const auditPass = (graph: SedimentGraph, passIndex: number): PassAudit => {
     scheduledDeltaSum,
     bedSum,
     worstFloorViolation,
+    minScheduledDelta,
+    maxScheduledDelta,
   };
 };
 
@@ -452,19 +461,22 @@ const runAndAudit = (
   for (let passIndex = 0; passIndex < passCount; passIndex++) {
     graph.updateSedimentFlow(1 / 60); // dtScale for a nominal frame (S6)
     graph.gpuCompute.compute();
+    // Same buffer auditPass already read, so the running min/max costs no extra readback - and the schedule
+    // is only visible per pass, hence "running" rather than a sample of the last one.
     finalAudit = auditPass(graph, passIndex);
     if (onPass !== undefined) {
       onPass({ passIndex, previous: previousAudit, current: finalAudit });
     }
     previousAudit = finalAudit;
 
-    const scheduledDeltas = readPixels(graph, graph.sedimentFlowVariable);
-    for (let texel = 0; texel < WIDTH * WIDTH; texel++) {
-      const scheduledDelta =
-        scheduledDeltas[texel * 4 + CHANNEL_SCHEDULED_DELTA];
-      minScheduledDelta = Math.min(minScheduledDelta, scheduledDelta);
-      maxScheduledDelta = Math.max(maxScheduledDelta, scheduledDelta);
-    }
+    minScheduledDelta = Math.min(
+      minScheduledDelta,
+      finalAudit.minScheduledDelta,
+    );
+    maxScheduledDelta = Math.max(
+      maxScheduledDelta,
+      finalAudit.maxScheduledDelta,
+    );
 
     const relativeDrift =
       Math.abs(finalAudit.materialTotal - initialAudit.materialTotal) /

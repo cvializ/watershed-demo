@@ -466,6 +466,14 @@ await test("save -> recreate -> save is byte-stable while paused", async () => {
     sedimentTexture: restoredTextures.sedimentTexture,
   });
 
+  // One readback per variable, then compare channel by channel. All four sediment channels live in the same
+  // texture and nothing computes in between, so reading inside the loop would be four GPU stalls over identical
+  // bytes - a bit difference either shows up in the first read or does not show up at all.
+  const restoredSediment = readPixels(
+    restoredGraph,
+    restoredGraph.sedimentFlowVariable,
+  );
+
   for (const [channelOffset, channelLabel] of [
     [0, "sediment.r (transport x)"],
     [1, "sediment.g (transport y)"],
@@ -474,7 +482,7 @@ await test("save -> recreate -> save is byte-stable while paused", async () => {
   ] as const) {
     const comparison = compareBits(
       savedSediment,
-      readPixels(restoredGraph, restoredGraph.sedimentFlowVariable),
+      restoredSediment,
       channelOffset,
       channelLabel,
     );
