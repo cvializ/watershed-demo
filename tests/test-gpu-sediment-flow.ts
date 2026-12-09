@@ -45,7 +45,9 @@ const CONSERVATION_TOLERANCE = 1e-6;
  * thousands of passes without a GPU), so re-running it hundreds of times in the browser only costs time.
  * Counts a scenario needs in order to watch a process actually FINISH - a pool draining, a seeded load
  * settling, a packet walking the grid - stay pinned per scenario, because those assertions do not hold
- * mid-flight.
+ * mid-flight. Such runs are audited at their endpoints only (see AuditCadence): each audited pass costs two
+ * blocking readbacks that flush the command queue, and a scenario that inspects the start and the finish
+ * cannot tell a mid-run audit from an end-of-run one.
  */
 const INSURANCE_PASS_COUNT = 20;
 
@@ -435,11 +437,22 @@ const auditPass = (graph: SedimentGraph, passIndex: number): PassAudit => {
 };
 
 /**
- * Step the graph and audit every committed pass. Exchange is tracked as a running min/max across all
- * passes rather than sampled at the end: cells that have cut down to their availability stop scheduling a
- * delta, so an end-of-run sample can look like "nothing happened" in exactly the scenario where the floor
- * did its job (A2).
+ * How much of a run gets read back. Every audit is two blocking `readRenderTargetPixels` calls (schedule,
+ * then bed) and each one flushes the command queue, so auditing every pass keeps the passes from ever
+ * pipelining: 20 passes pay for 40 stalls to re-check invariants a single sampling already checks.
+ *
+ * `"endpoints"` (the default) audits the seeded state and the last pass. That is enough for M* conservation
+ * and the immovable floor - a structural leak does not cancel itself out by the end of a run - and the
+ * long-horizon version of "still conserves M*" is proven on the CPU reference model
+ * (tests/unit/sedimentConservation.test.ts runs this fixture for thousands of passes without a GPU).
+ *
+ * `"everyPass"` stays for scenarios that sample a schedule rather than a state: cells that have cut down to
+ * their availability stop scheduling a delta, so an end-of-run sample can look like "nothing happened" in
+ * exactly the scenario where the floor did its job (A2), and a per-pass observer checks transitions that
+ * only exist between consecutive audits.
  */
+type AuditCadence = "endpoints" | "everyPass";
+
 /** What a scenario may check about a single committed pass, on top of the invariants audited for all of them. */
 type PassObserver = (context: {
   passIndex: number;
@@ -447,25 +460,51 @@ type PassObserver = (context: {
   current: PassAudit;
 }) => void;
 
+type RunOptions = {
+  /**
+   * Defaults to `"endpoints"`. Passing `onPass` forces `"everyPass"`: a pass that is never read back
+   * cannot be compared with its neighbours.
+   */
+  cadence?: AuditCadence;
+  onPass?: PassObserver;
+};
+
+/**
+ * Step `passCount` passes and audit according to `options.cadence`. An un-audited pass is still stepped -
+ * only its readback is skipped - so `minScheduledDelta`/`maxScheduledDelta` are the extremes over the
+ * audited passes, which is two of them under the default cadence.
+ */
 const runAndAudit = (
   graph: SedimentGraph,
   passCount: number,
-  onPass?: PassObserver,
+  options: RunOptions = {},
 ) => {
   const initialAudit = auditPass(graph, -1); // seeded state, before any exchange
+  const cadence: AuditCadence =
+    options.onPass !== undefined
+      ? "everyPass" // the observer checks pass-to-pass transitions, which no end-of-run sample shows
+      : (options.cadence ?? "endpoints");
+
   let finalAudit = initialAudit;
   let previousAudit = initialAudit;
-  let minScheduledDelta = 0.0; // most negative delta seen anywhere: erosion
-  let maxScheduledDelta = 0.0; // most positive delta seen anywhere: deposition
+  let minScheduledDelta = 0.0; // most negative delta seen on an audited pass: erosion
+  let maxScheduledDelta = 0.0; // most positive delta seen on an audited pass: deposition
 
   for (let passIndex = 0; passIndex < passCount; passIndex++) {
     graph.updateSedimentFlow(1 / 60); // dtScale for a nominal frame (S6)
     graph.gpuCompute.compute();
-    // Same buffer auditPass already read, so the running min/max costs no extra readback - and the schedule
-    // is only visible per pass, hence "running" rather than a sample of the last one.
+
+    if (cadence === "endpoints" && passIndex !== passCount - 1) {
+      continue; // no readback here, so the queue keeps running instead of flushing every pass
+    }
+
     finalAudit = auditPass(graph, passIndex);
-    if (onPass !== undefined) {
-      onPass({ passIndex, previous: previousAudit, current: finalAudit });
+    if (options.onPass !== undefined) {
+      options.onPass({
+        passIndex,
+        previous: previousAudit,
+        current: finalAudit,
+      });
     }
     previousAudit = finalAudit;
 
@@ -483,7 +522,7 @@ const runAndAudit = (
       Math.abs(initialAudit.materialTotal);
     assert(
       relativeDrift <= CONSERVATION_TOLERANCE,
-      `pass ${passIndex}: M* drifted by ${String(relativeDrift)} of ${String(initialAudit.materialTotal)} (M*=${String(finalAudit.materialTotal)})`,
+      `pass ${String(passIndex)}: M* drifted by ${String(relativeDrift)} of ${String(initialAudit.materialTotal)} (M*=${String(finalAudit.materialTotal)})`,
     );
   }
 
@@ -535,7 +574,11 @@ await test("erosion and deposition conserve M* while a channel cuts towards its 
   graph.sedimentUniforms.settleRate.value = 0.5;
 
   const { initialAudit, finalAudit, minScheduledDelta, maxScheduledDelta } =
-    runAndAudit(graph, INSURANCE_PASS_COUNT);
+    runAndAudit(graph, INSURANCE_PASS_COUNT, {
+      // Opted into per-pass audits on purpose: this channel spends its availability as it cuts, so the
+      // exchange checked here has to be caught while it is still being scheduled (A2).
+      cadence: "everyPass",
+    });
 
   // Pairing has to be observable: the bed lost material somewhere and gained it somewhere else. If this
   // ever passes vacuously (no exchange at all), conservation would prove nothing about the pairing.
@@ -582,9 +625,11 @@ completedScenarios += 1;
 
 await test("deposition in still water is mass-neutral to the gram", async () => {
   const graph = createSedimentGraph(dryFields);
-  const initialBedSum = auditPass(graph, -1).bedSum;
 
+  // Endpoints only: this scenario compares the seeded state with the settled one, and runAndAudit takes the
+  // seed audit itself, so a separate auditPass(graph, -1) would read both textures twice for nothing.
   const { initialAudit } = runAndAudit(graph, 60);
+  const initialBedSum = initialAudit.bedSum;
 
   // Dry cells: capacity is zero and settling is boosted, so a seeded load has to end up on the bed where
   // it started rather than ride off-grid or evaporate with the water (section 4.5).
@@ -1130,21 +1175,25 @@ await test("erosion is mass-neutral: the bed's loss is the water's gain", async 
   // From pass 2 on transport is alive, so the statement moves to the aggregate: the flux telescopes to zero
   // across a grid that retains at its borders (A13), hence d/dt sum(load) == -sum(D - E) every step.
   let worstAggregateMismatch = 0.0;
-  runAndAudit(graph, 40, ({ passIndex, previous, current }) => {
-    const loadGain = current.suspendedLoadSum - previous.suspendedLoadSum;
-    const exchanged = Math.abs(current.scheduledDeltaSum);
-    assert(
-      exchanged > 0.0,
-      `pass ${String(passIndex)} cut nothing anywhere in a wet, flowing flume`,
-    );
-    assert(
-      current.scheduledDeltaSum < 0.0,
-      `pass ${String(passIndex)} scheduled net deposition ${String(current.scheduledDeltaSum)} with settling switched off`,
-    );
-    worstAggregateMismatch = Math.max(
-      worstAggregateMismatch,
-      Math.abs(loadGain + current.scheduledDeltaSum),
-    );
+  runAndAudit(graph, 40, {
+    // The equality is checked step by step, so every step has to be read back - an end-of-run sample of
+    // sum(load) would net 40 passes of flux against each other instead of pinning each one.
+    onPass: ({ passIndex, previous, current }) => {
+      const loadGain = current.suspendedLoadSum - previous.suspendedLoadSum;
+      const exchanged = Math.abs(current.scheduledDeltaSum);
+      assert(
+        exchanged > 0.0,
+        `pass ${String(passIndex)} cut nothing anywhere in a wet, flowing flume`,
+      );
+      assert(
+        current.scheduledDeltaSum < 0.0,
+        `pass ${String(passIndex)} scheduled net deposition ${String(current.scheduledDeltaSum)} with settling switched off`,
+      );
+      worstAggregateMismatch = Math.max(
+        worstAggregateMismatch,
+        Math.abs(loadGain + current.scheduledDeltaSum),
+      );
+    },
   });
 
   // Budget: 1e-5 absolute, against a measured worst case of 2.3e-7 (about two ulps of the summed quantities).
@@ -1245,9 +1294,13 @@ await test("exhausted soil stops the cut instead of minting load", async () => {
 
   const soilVolume = SOIL_DEPTH * WIDTH * WIDTH;
   const erosionByPass: number[] = [];
-  const { initialAudit, finalAudit } = runAndAudit(graph, 8, ({ current }) => {
-    // With settling off, a negative scheduled delta is erosion and nothing else.
-    erosionByPass.push(Math.max(0.0, -current.scheduledDeltaSum));
+  const { initialAudit, finalAudit } = runAndAudit(graph, 8, {
+    // The exhaustion claim is about every pass after the first, which only exists as a per-pass reading of
+    // channel A: by the last pass the finger is gone and the scheduled delta sits at zero either way.
+    onPass: ({ current }) => {
+      // With settling off, a negative scheduled delta is erosion and nothing else.
+      erosionByPass.push(Math.max(0.0, -current.scheduledDeltaSum));
+    },
   });
 
   const erodedTotal = erosionByPass.reduce(
