@@ -1,0 +1,7 @@
+- [X] tests/test-gpu-sediment-flow.test.ts:3:1 › gpu-sediment-flow page should load without errors 
+- [ ] tests/test-index.test.ts:3:1 › index page should load without errors ──────────────
+- [ ] tests/test-keyboard-camera.test.ts:35:1 › keyboard camera control runs without errors 
+- [X] tests/test-save-load.test.ts:3:1 › save/load button sequence should work correctly 
+- [ ] tests/test-terrain-save-load.test.ts:4:3 › Terrain Save/Load Verification › should save and restore terrain geometry state correctly 
+- [ ] tests/test-viewpoint.test.ts:3:1 › add a first-person viewpoint and view the scene from it 
+- [ ] tests/unit/viewpoint.test.ts:65:3 › viewpoint › a viewpoint records its aim as an orientation quaternion 
