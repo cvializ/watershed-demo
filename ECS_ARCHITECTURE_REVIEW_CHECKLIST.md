@@ -21,7 +21,7 @@ small, independently verifiable change set. Do not batch unrelated tasks.
 | ----- | ----- | ------ |
 | 0 | Baseline | `[x]` |
 | 1 | Hot-path quick wins | `[x]` |
-| 2 | Per-frame allocations | `[ ]` |
+| 2 | Per-frame allocations | `[x]` |
 | 3 | Move animal state into ECS | `[ ]` |
 | 4 | Resource cache lifecycle | `[ ]` |
 | 5 | Query caching | `[ ]` |
@@ -80,17 +80,17 @@ small, independently verifiable change set. Do not batch unrelated tasks.
 
 ### 2.1 Hoist allocations in `sunBackgroundSystem` — review item 8
 
-- [ ] In `src/scene/systems/sunBackground.ts`, hoist `daySkyColor`/`nightSkyColor` to module scope.
-- [ ] Reuse a module-scope `THREE.Color` for the lerp result instead of allocating per frame.
-- [ ] Cache the ambient-light reference instead of scanning `scene.children` every frame (resolve on first use; guard if absent).
-- [ ] Acceptance: no `new THREE.Color()` inside the per-frame path; no per-frame `scene.children` scan for the ambient light.
-- [ ] Validate.
+- [x] In `src/scene/systems/sunBackground.ts`, hoist `daySkyColor`/`nightSkyColor` to module scope.
+- [x] Reuse a module-scope `THREE.Color` for the lerp result instead of allocating per frame.
+- [x] Cache the ambient-light reference instead of scanning `scene.children` every frame (resolve on first use; guard if absent).
+- [x] Acceptance: no `new THREE.Color()` inside the per-frame path; no per-frame `scene.children` scan for the ambient light.
+- [x] Validate.
 
 ### 2.2 Hoist allocations in `starfieldSystem` — review item 8
 
-- [ ] In `src/scene/systems/starfield.ts`, hoist the orbit-axis `THREE.Vector3` to module scope.
-- [ ] Acceptance: no per-frame `new THREE.Vector3`.
-- [ ] Validate.
+- [x] In `src/scene/systems/starfield.ts`, hoist the orbit-axis `THREE.Vector3` to module scope.
+- [x] Acceptance: no per-frame `new THREE.Vector3`.
+- [x] Validate.
 
 ## Phase 3 — Move animal state into ECS
 

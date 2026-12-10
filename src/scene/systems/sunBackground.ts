@@ -8,6 +8,20 @@ import { STARFIELD_RADIUS } from "@/scene/resources/meshes/starfield";
 import { GeneralObjectEnum } from "@/scene/resources/object";
 import { getObject } from "@/scene/resources/objectCache";
 
+// Daytime colours (sun above horizon) and nighttime colours (sun below),
+// hoisted out of the per-frame path so the system does not allocate colours
+// every frame.
+const DAY_SKY_COLOR = new THREE.Color("#87CEEB"); // Sky blue
+const DAY_AMBIENT_LIGHT = 0.6;
+const NIGHT_SKY_COLOR = new THREE.Color("#0a0a2e"); // Deep dark blue
+const NIGHT_AMBIENT_LIGHT = 0.1;
+
+// Scratch colour reused each frame for the interpolated sky.
+const skyColor = new THREE.Color();
+
+// The scene keeps the same ambient light for its life, so resolve it once.
+let ambientLight: THREE.AmbientLight | null = null;
+
 /**
  * Updates the sun angle based on elapsed time
  */
@@ -83,14 +97,6 @@ const updateBackground = (
   world: GameWorldContext,
   scene: THREE.Scene,
 ): void => {
-  // Daytime colors (sun above horizon)
-  const daySkyColor = new THREE.Color("#87CEEB"); // Sky blue
-  const dayAmbientLight = 0.6;
-
-  // Nighttime colors (sun below horizon)
-  const nightSkyColor = new THREE.Color("#0a0a2e"); // Deep dark blue
-  const nightAmbientLight = 0.1;
-
   const position = world.sunPosition;
   // Interpolate colors based on sun height for smooth transition. Normalise
   // against the orbit radius (the sun now rides the star sphere), so the
@@ -98,23 +104,25 @@ const updateBackground = (
   const sunHeight = Math.max(0, position.y) / STARFIELD_RADIUS; // Normalize to 0-1 range
   const blend = Math.pow(sunHeight, 0.5); // Ease in for more dramatic transition
 
-  // Interpolate between night and day colors
-  const skyColor = new THREE.Color().lerpColors(
-    nightSkyColor,
-    daySkyColor,
-    blend,
-  );
+  // Interpolate between night and day colours into the scratch colour rather
+  // than allocating a fresh one each frame.
+  skyColor.lerpColors(NIGHT_SKY_COLOR, DAY_SKY_COLOR, blend);
   const ambientIntensity =
-    nightAmbientLight + (dayAmbientLight - nightAmbientLight) * blend;
+    NIGHT_AMBIENT_LIGHT + (DAY_AMBIENT_LIGHT - NIGHT_AMBIENT_LIGHT) * blend;
 
   scene.background = skyColor;
 
-  // Find ambient light and update its intensity
-  for (const child of scene.children) {
-    if (child instanceof THREE.AmbientLight) {
-      child.intensity = ambientIntensity;
-      break;
+  // Resolve the ambient light once; the scene keeps the same one for its life.
+  if (!ambientLight) {
+    for (const child of scene.children) {
+      if (child instanceof THREE.AmbientLight) {
+        ambientLight = child;
+        break;
+      }
     }
+  }
+  if (ambientLight) {
+    ambientLight.intensity = ambientIntensity;
   }
 };
 

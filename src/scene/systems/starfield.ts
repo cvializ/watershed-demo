@@ -24,6 +24,18 @@ export const computeStarfieldOpacity = (sunHeight: number): number => {
   return Math.max(0, 1 - sunHeight / STARFIELD_FADE_HEIGHT);
 };
 
+// Orbit axis: the normal to the sun's orbit plane. The sun orbits in a plane
+// tilted by inclination (π/4) around the X axis; sun position is
+// x = r·cos(θ), y = r·sin(θ)·sin(i), z = r·sin(θ)·cos(i), so the plane normal
+// is (1,0,0) × (0, sin(i), cos(i)) = (0, -cos(i), sin(i)). Hoisted out of the
+// per-frame path.
+const SUN_ORBIT_INCLINATION = Math.PI / 4;
+const SUN_ORBIT_AXIS = new THREE.Vector3(
+  0,
+  -Math.cos(SUN_ORBIT_INCLINATION),
+  Math.sin(SUN_ORBIT_INCLINATION),
+).normalize();
+
 /**
  * Rotates the starfield sphere to match the sun's orbit.
  *
@@ -42,17 +54,10 @@ export const starfieldSystem: SceneSystem = (world, _scene, _dt) => {
   const starPoints = starfield.children[0] as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   const streakLines = starfield.children[1] as THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
 
-  // Orbit axis: the normal to the sun's orbit plane.
-  // The sun orbits in a plane tilted by inclination (π/4) around the X axis.
-  // Sun position: x = r·cos(θ), y = r·sin(θ)·sin(i), z = r·sin(θ)·cos(i)
-  // Plane normal = (1,0,0) × (0, sin(i), cos(i)) = (0, -cos(i), sin(i))
-  const inclination = Math.PI / 4;
-  const orbitAxis = new THREE.Vector3(0, -Math.cos(inclination), Math.sin(inclination)).normalize();
-
   // Rotate the starfield sphere around the orbit axis to match the sun's angle.
   // Since the sphere is uniformly distributed, rotating it changes which stars
   // are in the visible patch, giving the appearance of a rotating starfield.
-  starfield.quaternion.setFromAxisAngle(orbitAxis, world.sunAngle);
+  starfield.quaternion.setFromAxisAngle(SUN_ORBIT_AXIS, world.sunAngle);
 
   const opacity = computeStarfieldOpacity(world.sunPosition.y);
   starfield.visible = opacity > 0.02;
