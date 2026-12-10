@@ -60,14 +60,17 @@ test.describe("createStarfieldResource", () => {
     const starPoints = resource.children[0] as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
     const geometry = starPoints.geometry as THREE.BufferGeometry;
     const positions = geometry.getAttribute("position");
+    let worstRadiusError = 0;
     for (let index = 0; index < positions.count; index++) {
       const x = positions.getX(index);
       const y = positions.getY(index);
       const z = positions.getZ(index);
       const distance = Math.sqrt(x * x + y * y + z * z);
-      // Allow a small floating-point tolerance
-      expect(distance).toBeCloseTo(75, 0);
+      worstRadiusError = Math.max(worstRadiusError, Math.abs(distance - 75));
     }
+    // `toBeCloseTo(75, 0)` tolerates 0.5; assert the worst radius error once
+    // rather than calling expect() for all 20000 stars.
+    expect(worstRadiusError).toBeLessThan(0.5);
   });
 
   test("creates streak lines with 20000 segments", () => {

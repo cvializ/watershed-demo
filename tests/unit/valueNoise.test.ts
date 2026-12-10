@@ -45,6 +45,14 @@ const standardDeviationOf = (values: number[]): number => {
   return Math.sqrt(meanOf(values.map((value) => (value - mean) ** 2)));
 };
 
+// Range checks are asserted on the extremes, not per sample: a per-value expect()
+// inside a full-grid sweep costs more than the noise itself and proves nothing extra.
+const minOf = (values: number[]): number =>
+  values.reduce((lowest, value) => (value < lowest ? value : lowest), Infinity);
+
+const maxOf = (values: number[]): number =>
+  values.reduce((highest, value) => (value > highest ? value : highest), -Infinity);
+
 test.describe("latticeNoise2d", () => {
   test("is deterministic and stays inside [-1, 1]", () => {
     for (let row = 0; row < 40; row++) {
@@ -152,10 +160,8 @@ test.describe("fbmNoise2d", () => {
         30,
       );
 
-      for (const value of values) {
-        expect(value).toBeGreaterThanOrEqual(-1);
-        expect(value).toBeLessThanOrEqual(1);
-      }
+      expect(minOf(values)).toBeGreaterThanOrEqual(-1);
+      expect(maxOf(values)).toBeLessThanOrEqual(1);
     }
   });
 
@@ -226,10 +232,8 @@ test.describe("ridgedMultifractal2d", () => {
       30,
     );
 
-    for (const value of values) {
-      expect(value).toBeGreaterThanOrEqual(0);
-      expect(value).toBeLessThanOrEqual(1);
-    }
+    expect(minOf(values)).toBeGreaterThanOrEqual(0);
+    expect(maxOf(values)).toBeLessThanOrEqual(1);
 
     // Ridge height is dominated by smoothed lattice noise spending most of its time
     // near zero, which puts the octave average around 0.45-0.55; if normalisation ever
@@ -238,11 +242,8 @@ test.describe("ridgedMultifractal2d", () => {
     expect(meanRidge).toBeGreaterThan(0.35);
     expect(meanRidge).toBeLessThan(0.7);
 
-    const sorted = [...values].sort((first, second) => first - second);
-    const highest = sorted[sorted.length - 1];
-    const lowest = sorted[0];
     // Crests and valleys both exist, otherwise the field is a flat plate.
-    expect(highest - lowest).toBeGreaterThan(0.5);
+    expect(maxOf(values) - minOf(values)).toBeGreaterThan(0.5);
   });
 
   test("reaches full crest height somewhere on the plane", () => {

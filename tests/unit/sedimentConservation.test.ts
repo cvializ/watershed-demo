@@ -706,12 +706,19 @@ test.describe("conservation invariants", () => {
 
       // phi <= transferCap <= 1 is the advective CFL analogue (section 4.4): a cell can never ship more than it
       // holds, so `remaining` stays non-negative structurally and dtScale up to its S6 ceiling of 2 cannot overshoot.
+      // Reduce the grid to the worst outflux overreach and the lowest load, then assert once per pass: a per-cell
+      // expect() costs more than the simulation step itself and proves nothing extra.
+      let worstOutfluxOverreach = 0.0;
+      let lowestLoad = Infinity;
       for (let index = 0; index < SIZE * SIZE; index++) {
-        expect(step.terms.outflux[index]).toBeLessThanOrEqual(
-          before.load[index],
+        worstOutfluxOverreach = Math.max(
+          worstOutfluxOverreach,
+          step.terms.outflux[index] - before.load[index],
         );
-        expect(current.load[index]).toBeGreaterThanOrEqual(0.0);
+        lowestLoad = Math.min(lowestLoad, current.load[index]);
       }
+      expect(worstOutfluxOverreach).toBeLessThanOrEqual(0.0);
+      expect(lowestLoad).toBeGreaterThanOrEqual(0.0);
 
       expect(relativeDrift(initial, materialTotal(current))).toBeLessThan(1e-4);
     }
@@ -719,14 +726,21 @@ test.describe("conservation invariants", () => {
     expect(allFinite([current.load, current.bed, current.pendingDelta])).toBe(
       true,
     );
+    // carried - deposition >= 0 structurally, and bed + pendingDelta never digs below the immovable layer.
+    let lowestLoad = Infinity;
+    let lowestBedAboveFloor = Infinity;
     for (let index = 0; index < SIZE * SIZE; index++) {
-      expect(current.load[index]).toBeGreaterThanOrEqual(0.0); // carried - deposition >= 0 structurally
-      expect(
-        current.bed[index] + current.pendingDelta[index],
-      ).toBeGreaterThanOrEqual(
-        bedrockElevation(current.baseHeight[index], ERODIBLE_DEPTH) - FLOOR_EPS,
+      lowestLoad = Math.min(lowestLoad, current.load[index]);
+      lowestBedAboveFloor = Math.min(
+        lowestBedAboveFloor,
+        current.bed[index] +
+          current.pendingDelta[index] -
+          (bedrockElevation(current.baseHeight[index], ERODIBLE_DEPTH) -
+            FLOOR_EPS),
       );
     }
+    expect(lowestLoad).toBeGreaterThanOrEqual(0.0);
+    expect(lowestBedAboveFloor).toBeGreaterThanOrEqual(0.0);
   });
 
   test("zero water deposits in place instead of advecting", () => {

@@ -117,11 +117,12 @@ test.describe("Cobbs Creek DEM terrain (centred on Cedar Park)", () => {
 
   test("stays within the scene vertical envelope", () => {
     // Heights are mapped into the frame the scene was lit around, so no vertex
-    // pokes far above or below the datums the camera and water expect.
-    for (const height of sampleGrid(80)) {
-      expect(height).toBeGreaterThanOrEqual(-0.5 - 1e-6);
-      expect(height).toBeLessThanOrEqual(1.3 + 1e-6);
-    }
+    // pokes far above or below the datums the camera and water expect. Assert on
+    // the grid extremes: a per-sample expect() costs far more than calculateHeight
+    // and proves nothing extra.
+    const heights = sampleGrid(80);
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(-0.5 - 1e-6);
+    expect(Math.max(...heights)).toBeLessThanOrEqual(1.3 + 1e-6);
   });
 
   test("has real relief rather than a flat board", () => {
