@@ -51,6 +51,8 @@ This runs:
 
 Tests use Playwright for browser-based testing. Write tests in the `tests/` directory with `.test.ts` extension.
 
+Each spec pairs with a `test-foo-bar.html` fixture page that loads only the subset of the app the test needs, plus a `test-foo-bar.ts` client module that runs the scenarios and sets a completion marker for the spec to wait on. See `tests/TESTING.md` for the pattern and the performance best practices behind it (do not load the full app scene unless the test is about the app booting).
+
 ## Code Style
 
 - TypeScript strict mode enabled
