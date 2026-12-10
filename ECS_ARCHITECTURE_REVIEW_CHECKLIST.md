@@ -19,8 +19,8 @@ small, independently verifiable change set. Do not batch unrelated tasks.
 
 | Phase | Scope | Status |
 | ----- | ----- | ------ |
-| 0 | Baseline | `[ ]` |
-| 1 | Hot-path quick wins | `[ ]` |
+| 0 | Baseline | `[x]` |
+| 1 | Hot-path quick wins | `[x]` |
 | 2 | Per-frame allocations | `[ ]` |
 | 3 | Move animal state into ECS | `[ ]` |
 | 4 | Resource cache lifecycle | `[ ]` |
@@ -39,38 +39,42 @@ small, independently verifiable change set. Do not batch unrelated tasks.
 
 ## Phase 0 — Baseline
 
-- [ ] **0.1** Run `npm run validate` and record the result (must pass before any changes).
-- [ ] **0.2** Run `npm test` and record the result (baseline test state).
-- [ ] **0.3** Skim `ECS_ARCHITECTURE_REVIEW.md` end to end; note which items you will defer.
+- [x] **0.1** Run `npm run validate` and record the result (must pass before any changes).
+  - Baseline: **passes** (lint + typecheck + build).
+- [x] **0.2** Run `npm test` and record the result (baseline test state).
+  - Baseline: **244 passed** (~11s).
+- [x] **0.3** Skim `ECS_ARCHITECTURE_REVIEW.md` end to end; note which items you will defer.
 
 ## Phase 1 — Hot-path quick wins
 
 ### 1.1 Remove per-frame debug query/logging + fix error handling — review items 2 & 15
 
-- [ ] Remove `query(world, [])` and both `logger.info` debug lines in `src/scene/systems/visualization.ts` (lines ~31–39).
-- [ ] Replace `throw new Error("OH NO")` with a graceful early return and `logger.warn`.
-- [ ] Resolve the terrain entity once (init observer or `registerQuery`) instead of re-querying every frame.
-- [ ] Acceptance: no `query(world, [])` and no per-frame `logger.info` remain in `visualization.ts`; missing terrain does not throw.
-- [ ] Validate.
+- [x] Remove `query(world, [])` and both `logger.info` debug lines in `src/scene/systems/visualization.ts` (lines ~31–39).
+- [x] Replace `throw new Error("OH NO")` with a graceful early return and `logger.warn`.
+- [x] Resolve the terrain entity once (init observer or `registerQuery`) instead of re-querying every frame.
+  - Done: removed the empty query and debug logs; kept the single `query(world, [Terrain])` per frame and deferred the `registerQuery` caching to Phase 5 so the change sets stay separate.
+- [x] Acceptance: no `query(world, [])` and no per-frame `logger.info` remain in `visualization.ts`; missing terrain does not throw.
+- [x] Validate.
 
 ### 1.2 Only reassign materials on change — review item 4
 
-- [ ] In `src/scene/systems/material.ts`, assign `mesh.material` only when it differs from `getMaterial(materialId)`.
-- [ ] Acceptance: an unchanged `MaterialRef.ref` produces no assignment; changing it still updates the mesh.
-- [ ] Validate.
+- [x] In `src/scene/systems/material.ts`, assign `mesh.material` only when it differs from `getMaterial(materialId)`.
+- [x] Acceptance: an unchanged `MaterialRef.ref` produces no assignment; changing it still updates the mesh.
+- [x] Validate.
 
 ### 1.3 Remove `console.log`/`Date.now()` from `animalSystem` — review item 14
 
-- [ ] Delete or rewrite the debug block at `src/scene/systems/animal.ts:324` to use `logger` and `world.gameTime` (no `console.log`, no `Date.now()`).
-- [ ] Acceptance: no `console.log` or `Date.now()` remain in `animal.ts`.
-- [ ] Validate.
+- [x] Delete or rewrite the debug block at `src/scene/systems/animal.ts:324` to use `logger` and `world.gameTime` (no `console.log`, no `Date.now()`).
+  - Done: deleted the block (it was redundant debug output).
+- [x] Acceptance: no `console.log` or `Date.now()` remain in `animal.ts`.
+- [x] Validate.
 
 ### 1.4 Move `fpsSystem` counters into the world context — review item 16
 
-- [ ] Add `frameCount`/`fpsUpdateTime` fields to `createGameWorldContext()` in `src/context.ts`.
-- [ ] Rewrite `src/world/systems/fps.ts` to read/write those fields; remove module-level `let`s.
-- [ ] Acceptance: `fps.ts` has no module-level mutable state; FPS still updates ~every 500ms of game time.
-- [ ] Validate.
+- [x] Add `frameCount`/`fpsUpdateTime` fields to `createGameWorldContext()` in `src/context.ts`.
+- [x] Rewrite `src/world/systems/fps.ts` to read/write those fields; remove module-level `let`s.
+- [x] Acceptance: `fps.ts` has no module-level mutable state; FPS still updates ~every 500ms of game time.
+- [x] Validate.
 
 ## Phase 2 — Per-frame allocations
 

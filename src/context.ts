@@ -4,6 +4,11 @@ import type { SurfaceMaterialType } from "@/scene/resources/textures/surfaceMate
 export const createGameWorldContext = () => ({
   gameTime: 0,
   fps: 0,
+  // Frames counted since the last FPS sample and the game time that sample was
+  // taken at, used by fpsSystem. Kept on the context so a load resets them with
+  // the rest of the world instead of carrying them in module state.
+  frameCount: 0,
+  fpsUpdateTime: 0,
   showVelocity: true, // Mode 4 (Water Flow) shows velocity by default; modes 5 and 7 hide it
   erosionRate: 0.01,
   reposeAngle: 60, // Degrees - angle of repose for granular relaxation

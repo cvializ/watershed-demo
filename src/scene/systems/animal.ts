@@ -318,12 +318,5 @@ export const animalSystem: SceneSystem = (world, _scene, dt): void => {
       });
     }
 
-    // Debug output - log every 5 seconds for first animal to see behavior over time
-    const debugInterval = 5000; // 5 seconds
-    if (entity$ === 1 && Math.abs(Date.now() % debugInterval) < 50) {
-      console.log(
-        `Animal ${entity$}: pos=(${x.toFixed(2)}, ${z.toFixed(2)}), grassNearby=${hasGrassNearby}, wanderAngle=${state.wanderAngle.toFixed(2)}, vel=(${Velocity.x[entity$].toFixed(2)}, ${Velocity.z[entity$].toFixed(2)})`,
-      );
-    }
   }
 };

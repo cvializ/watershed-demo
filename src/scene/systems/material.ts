@@ -29,12 +29,12 @@ export const materialSystem: SceneSystem = (world) => {
       continue;
     }
 
-    if (mesh.material !== getMaterial(materialId as MaterialEnum)) {
+    const material = getMaterial(materialId as MaterialEnum);
+    if (mesh.material !== material) {
       logger.info(
         `[material] changing entity ${Name.value[mesh$]} changing to ${materialId}`,
       );
+      mesh.material = material;
     }
-
-    mesh.material = getMaterial(materialId as MaterialEnum);
   }
 };

@@ -2,7 +2,7 @@ import { query } from "bitecs";
 
 import type { SceneSystem } from "@/scene/types";
 
-import { MaterialRef, Name, Terrain } from "@/components/components";
+import { MaterialRef, Terrain } from "@/components/components";
 import { MaterialEnum } from "@/scene/resources/material";
 import { getMesh, MeshEnum } from "@/scene/resources/mesh";
 import { logger } from "@/utils/logger";
@@ -27,16 +27,12 @@ export const visualizationSystem: SceneSystem = (world, _scene, _dt) => {
     }
   }
 
-  // Query for terrain mesh
-  const entities$ = query(world, []);
-  logger.info(`ENTITIES: ${entities$}`);
+  // Query for the terrain entity; skip the frame if it is not there yet.
   const [terrain$] = query(world, [Terrain]);
   if (!terrain$) {
-    throw new Error("OH NO");
+    logger.warn("[visualization:skip] no terrain entity found");
+    return;
   }
-
-  // Log terrain entity name for debugging - fixed by creating fresh deserializer in storage.ts
-  logger.info(`Viz mode Name ${Name.value[terrain$]}`);
 
   // Check if material needs to be updated by comparing current material with expected
   const currentMaterialId = getCurrentMaterial(vizMode);
