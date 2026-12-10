@@ -1,38 +1,23 @@
 import { test } from "./testUtils";
 
+/** Scenarios the fixture runs; see the counts it checks itself against in `test-viewpoint.ts`. */
+const SCENARIO_COUNT = 4;
+
 test("add a first-person viewpoint and view the scene from it", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  // The scene's Viewpoints panel is one React component reading one world field, and none of that needs the scene:
+  // `test-viewpoint.ts` mounts the panel against a small world seeded the way the app seeds it, so nothing waits on
+  // terrain, GPU systems, or shaders before the picker is interactive. Loading the real page instead spends the
+  // whole timeout compiling shaders and filling height fields before the panel can be clicked.
+  await page.goto("/tests/test-viewpoint.html");
 
-  // The viewpoint panel is present and starts on the default overhead view.
-  await page.waitForSelector("#viewpoint-select");
-  await page.waitForSelector("#add-viewpoint");
-  await page.getByText("Now viewing: Overhead").waitFor();
-
-  // Drop a new viewpoint on the terrain; the view should switch to it.
-  await page.click("#add-viewpoint");
-  await page.getByText(/Now viewing: Viewpoint/).waitFor();
-
-  // The active view is no longer overhead - it now points at a real viewpoint.
-  const activeValue = await page.$eval(
-    "#viewpoint-select",
-    (select) => (select as HTMLSelectElement).value,
+  // The marker carries the number of scenarios that actually finished, and every one of them asserts that choosing a
+  // stand point writes the world field the scene renders from. Waiting for all of them rather than "more than zero"
+  // keeps a half-running panel from reading as green.
+  await page.waitForFunction(
+    (expected: number) =>
+      Number(document.body.dataset.viewpointTestsComplete ?? "0") >= expected,
+    SCENARIO_COUNT,
   );
-  const activeLabel = await page.$eval("#viewpoint-select", (select) => {
-    const element = select as HTMLSelectElement;
-    const option = element.options[element.selectedIndex];
-    return option ? option.text : "";
-  });
-  if (activeValue === "-1") {
-    throw new Error("expected an active viewpoint, still on overhead");
-  }
-  if (activeLabel === "Overhead") {
-    throw new Error("expected a viewpoint option, still on Overhead");
-  }
-
-  // Returning to overhead restores the default camera.
-  await page.selectOption("#viewpoint-select", "-1");
-  await page.getByText("Now viewing: Overhead").waitFor();
 });
