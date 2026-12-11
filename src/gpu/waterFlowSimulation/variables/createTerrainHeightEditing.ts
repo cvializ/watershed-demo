@@ -144,7 +144,11 @@ export const createTerrainHeightEditor = (
     },
 
     getEditAt: (x: number, y: number): number => {
-      const { u, v } = worldToUV(x, y);
+      // Inline the world→UV mapping instead of calling worldToUV: this runs per
+      // vertex on every terrain rebuild (~25,921 calls), and the helper would
+      // allocate a fresh { u, v } object for each one.
+      const u = x / terrainSize;
+      const v = 1.0 - y / terrainSize; // Flip Y to match terrain coordinates
 
       const clampedU = Math.max(0, Math.min(1, u));
       const clampedV = Math.max(0, Math.min(1, v));
