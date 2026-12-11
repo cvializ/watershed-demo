@@ -28,10 +28,10 @@ export interface ConsoleRenderOptions {
  * @param options - Configuration options for the render
  * @returns Promise that resolves when rendering is complete
  */
-export async function renderToConsole(
+export const renderToConsole = async (
   material: THREE.Material,
   options: ConsoleRenderOptions = {},
-): Promise<void> {
+): Promise<void> => {
   const {
     width = 256,
     height = 256,
@@ -114,10 +114,10 @@ export async function renderToConsole(
  * @param options - Configuration options for the render
  * @returns Promise that resolves with the data URL
  */
-export async function getRenderedDataURL(
+export const getRenderedDataURL = async (
   material: THREE.Material,
   options: ConsoleRenderOptions = {},
-): Promise<string> {
+): Promise<string> => {
   const {
     width = 256,
     height = 256,
@@ -154,10 +154,10 @@ export async function getRenderedDataURL(
  * @param items - Array of Three.js Materials with names
  * @param options - Configuration options for the render
  */
-export async function renderMultipleToConsole(
+export const renderMultipleToConsole = async (
   items: Array<{ name: string; material: THREE.Material }>,
   options: ConsoleRenderOptions = {},
-): Promise<void> {
+): Promise<void> => {
   const { width = 128, height = 128 } = options;
 
   console.log(
@@ -189,7 +189,7 @@ export async function renderMultipleToConsole(
  * This function demonstrates how to use the console image renderer
  * with an inline shader that generates a colorful gradient pattern.
  */
-export async function exampleWithInlineShader(): Promise<void> {
+export const exampleWithInlineShader = async (): Promise<void> => {
   // Define vertex shader (simple pass-through)
   const vertexShader = `
     void main() {
@@ -254,7 +254,7 @@ export async function exampleWithInlineShader(): Promise<void> {
  * exampleInlineShader();
  * ```
  */
-export async function exampleInlineShader(): Promise<void> {
+export const exampleInlineShader = async (): Promise<void> => {
   const vertexShader = `
     void main() {
       gl_Position = vec4(position, 1.0);
@@ -327,7 +327,7 @@ export async function exampleInlineShader(): Promise<void> {
  * exampleDebugMaterials();
  * ```
  */
-export async function exampleDebugMaterials(): Promise<void> {
+export const exampleDebugMaterials = async (): Promise<void> => {
   console.log(
     "%c--- Debug Materials Preview ---",
     "color: #00ff88; font-weight: bold; font-size: 14px;",

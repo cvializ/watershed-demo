@@ -18,6 +18,11 @@ import { getControls } from "@/renderer/resources/camera";
 import { getRenderer } from "@/renderer/resources/renderer";
 import { recreateSimulationWithSavedState } from "@/renderer/systems/init/simulation";
 import { waterSimulation } from "@/renderer/systems/init/simulation";
+import {
+  detachSceneForLoad,
+  reinitSceneObservers,
+  restoreSceneInstances,
+} from "@/scene/systems/resetSceneForLoad";
 import { getMaterial, MaterialEnum } from "@/scene/resources/material";
 import { GeneralObjectEnum } from "@/scene/resources/object";
 import { getObject } from "@/scene/resources/objectCache";
@@ -26,13 +31,19 @@ import { updateTerrainGeometryFromRenderTarget } from "@/scene/systems/updateTer
 import { getTerrainStateManager } from "@/terrain/TerrainStateManager";
 import { logger } from "@/utils/logger";
 import { getUniforms } from "@/utils/uniformUtils";
+import { resetQueryCache } from "@/utils/queryCache";
+import {
+  arrayBufferToBase64,
+  base64ToArrayBuffer,
+} from "@/utils/base64";
 
 /**
  * Create a serializer for the ECS world
  */
-const components = Object.values(Components).filter(
-  (v) => !(v instanceof Function),
-);
+// `components.ts` exports only component objects (tags, f32/str stores), so
+// the snapshot serializer takes every export as-is - no `instanceof Function`
+// filter, which would silently drop a component if a helper were ever added.
+const components = Object.values(Components);
 let serializer: (
   selectedEntities?: readonly number[],
 ) => ArrayBuffer | undefined;
@@ -117,12 +128,29 @@ const deserializeWorld = (
   // The original deserializer might have captured stale state from before reset.
   const freshDeserializer = createFreshDeserializer(world);
 
+  // Detach the pre-load scene objects while the entities still exist: resetWorld
+  // clears the entity table without running the onRemove observers that normally
+  // remove them, so this is the only chance to take the old meshes, objects and
+  // viewpoint cameras out of the scene.
+  detachSceneForLoad(world);
+
   // Reset world before deserializing to prevent entity ID recycling issues across save/load cycles.
   resetWorld(world);
+  // resetWorld drops bitecs's query registry, so drop our cached queries too;
+  // the next frame re-registers them against the deserialized entities.
+  resetQueryCache();
+  // resetWorld also drops the scene init observers, so register them again: as
+  // the deserializer adds components, the restored entities then build fresh
+  // mesh instances instead of reusing the pre-load caches.
+  reinitSceneObservers(world);
 
   logger.info("[deserialize:apply] Calling deserializer...");
   // Deserialize into world - this creates new entities with serialized data
   const result = freshDeserializer(buffer); // mutates world
+
+  // Components came back, but the non-serializable scene objects did not:
+  // rebuild the viewpoint cameras the deserializer cannot carry.
+  restoreSceneInstances(world);
   const idMapSize = (result as Map<number, number> | undefined)
     ? (result as Map<number, number>).size
     : 0;
@@ -691,48 +719,4 @@ export const clearWorldStorage = (storageKey = "ecs-snapshot"): void => {
   );
   inMemoryStorage.delete(storageKey);
   logger.info({ storageKey }, "[storage:clear:end] Storage cleared");
-};
-
-/**
- * Helper: Convert ArrayBuffer to base64
- */
-const arrayBufferToBase64 = (buffer: ArrayBuffer): string => {
-  logger.debug(
-    { byteLength: buffer.byteLength },
-    "[base64:convert] Converting ArrayBuffer to base64",
-  );
-  let binary = "";
-  const bytes = new Uint8Array(buffer);
-  const len = bytes.byteLength;
-  for (let i = 0; i < len; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  const result = btoa(binary);
-  logger.debug(
-    { base64Length: result.length },
-    "[base64:convert] Conversion complete",
-  );
-  return result;
-};
-
-/**
- * Helper: Convert base64 to ArrayBuffer
- */
-const base64ToArrayBuffer = (base64: string): ArrayBuffer => {
-  logger.debug(
-    { base64Length: base64.length },
-    "[base64:parse] Parsing base64 string",
-  );
-  const binaryString = atob(base64);
-  const len = binaryString.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binaryString.charCodeAt(i);
-  }
-  const result = bytes.buffer;
-  logger.debug(
-    { byteLength: result.byteLength },
-    "[base64:parse] Parsing complete",
-  );
-  return result;
 };

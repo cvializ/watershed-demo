@@ -9,8 +9,7 @@ import {
   Renderable,
   Terrain,
 } from "@/components/components";
-import { getMesh, MeshEnum } from "@/scene/resources/mesh";
-import { GeneralObjectEnum } from "@/scene/resources/object";
+import { getMesh } from "@/scene/resources/mesh";
 import { getObject } from "@/scene/resources/objectCache";
 import { logger } from "@/utils/logger";
 
@@ -20,14 +19,14 @@ export const cameraLookInitSystem: SceneInitSystem = (world, _scene) => {
     if (!objectRef) {
       throw new Error(`Entity ${entity$} ObjectRef not found`);
     }
-    const camera = getObject(objectRef as GeneralObjectEnum) as THREE.Camera;
+    const camera = getObject(objectRef) as THREE.Camera;
 
     const [terrainEntity$] = query(world, [Terrain, MeshRef]);
     if (!terrainEntity$) {
       logger.error("no terrain found for camera lookAt");
       return;
     }
-    const terrain = getMesh(MeshRef.ref[terrainEntity$] as MeshEnum);
+    const terrain = getMesh(MeshRef.ref[terrainEntity$]);
 
     camera.lookAt(terrain.position);
 

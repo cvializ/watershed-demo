@@ -1,7 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { createWorld } from "bitecs";
 import { query } from "bitecs";
-import { Animal, Position, Velocity } from "src/components/components";
+import {
+  createSnapshotDeserializer,
+  createSnapshotSerializer,
+} from "bitecs/serialization";
+import * as Components from "src/components/components";
+import {
+  Animal,
+  AnimalBehaviour,
+  Position,
+  Velocity,
+} from "src/components/components";
 import { createGameWorldContext } from "src/context";
 import { setOrganicMatterDepositor } from "src/scene/resources/organicMatterDeposition";
 import { setSurfaceMaterialTexture } from "src/scene/resources/surfaceMaterialTexture";
@@ -278,5 +288,116 @@ test.describe("Organic matter deposition", () => {
 
     expect(deposits.length).toBeGreaterThanOrEqual(2);
     expect(deposits.length).toBeLessThanOrEqual(5);
+  });
+});
+
+// Behaviour state used to live in a module-level Map keyed by entity id, which meant it did not save with the world
+// and could be inherited by whichever entity recycled that id next. It now lives on the entity as a component, so
+// these tests pin both halves: the system advances the component, and a snapshot carries it across a load.
+test.describe("Animal behaviour state", () => {
+  const TEXTURE_SIZE = 128;
+
+  // The same list src/storage.ts serializes: every component object, tags included.
+  const components = Object.values(Components).filter(
+    (value) => !(value instanceof Function),
+  );
+
+  const scene = new THREE.Scene();
+
+  const useGrassyTerrain = (): void => {
+    setSurfaceMaterialTexture(
+      createSurfaceMaterialTexture(TEXTURE_SIZE, TERRAIN_SIZE),
+    );
+  };
+
+  test("seeds wander and deposit cadence on the entity", () => {
+    const world = createWorld(createGameWorldContext());
+    useGrassyTerrain();
+
+    const animal$ = createAnimal(world, 0, 0.5, 0);
+
+    expect(AnimalBehaviour.wanderAngle[animal$]).toBeGreaterThanOrEqual(0);
+    expect(AnimalBehaviour.wanderAngle[animal$]).toBeLessThan(Math.PI * 2);
+    expect(AnimalBehaviour.secondsSinceDirectionChange[animal$]).toBe(0);
+    expect(AnimalBehaviour.depositWindowSeconds[animal$]).toBe(0);
+
+    // The interval is drawn per animal in the same 7-15 second window the old module state used, and the first pat
+    // starts part-way through it so a fresh herd does not all drop at once.
+    expect(AnimalBehaviour.depositIntervalSeconds[animal$]).toBeGreaterThanOrEqual(
+      7,
+    );
+    expect(AnimalBehaviour.depositIntervalSeconds[animal$]).toBeLessThanOrEqual(
+      15,
+    );
+    expect(AnimalBehaviour.secondsSinceDeposit[animal$]).toBeGreaterThanOrEqual(
+      0,
+    );
+    expect(AnimalBehaviour.secondsSinceDeposit[animal$]).toBeLessThan(15);
+    // The offset is a fraction of the interval actually stored, so the first
+    // pat starts part-way through its own interval rather than past it.
+    expect(AnimalBehaviour.secondsSinceDeposit[animal$]).toBeLessThan(
+      AnimalBehaviour.depositIntervalSeconds[animal$],
+    );
+  });
+
+  test("advances the cadence on the entity as the animal steps", () => {
+    const world = createWorld(createGameWorldContext());
+    useGrassyTerrain();
+
+    const animal$ = createAnimal(world, 0, 0.5, 0);
+    const startSinceDeposit = AnimalBehaviour.secondsSinceDeposit[animal$];
+    const interval = AnimalBehaviour.depositIntervalSeconds[animal$];
+
+    animalSystem(world, scene, 1.0);
+
+    // The cadence advances by the step, wrapping back by exactly one interval
+    // once it passes the per-animal, randomly drawn deposit interval.
+    const stepped = startSinceDeposit + 1.0;
+    const expected = stepped >= interval ? stepped - interval : stepped;
+
+    expect(AnimalBehaviour.secondsSinceDeposit[animal$]).toBeCloseTo(
+      expected,
+      5,
+    );
+  });
+
+  test("survives a storage round-trip", () => {
+    const world = createWorld(createGameWorldContext());
+    useGrassyTerrain();
+
+    const animal$ = createAnimal(world, 0, 0.5, 0);
+    animalSystem(world, scene, 1.0);
+
+    const savedWanderAngle = AnimalBehaviour.wanderAngle[animal$];
+    const savedSinceDeposit = AnimalBehaviour.secondsSinceDeposit[animal$];
+    const savedInterval = AnimalBehaviour.depositIntervalSeconds[animal$];
+
+    const serialize = createSnapshotSerializer(
+      world,
+      components,
+      new ArrayBuffer(1024 * 1024),
+    );
+    const buffer = serialize();
+
+    const loadedWorld = createWorld(createGameWorldContext());
+    const deserialize = createSnapshotDeserializer(loadedWorld, components);
+    const idMap = deserialize(buffer);
+    const loadedAnimal$ = idMap.get(animal$) ?? -1;
+
+    expect(loadedAnimal$).toBeGreaterThan(0);
+    // The component fields are f32, so a snapshot carries them at float32
+    // precision; compare within that tolerance rather than bit-for-bit.
+    expect(AnimalBehaviour.wanderAngle[loadedAnimal$]).toBeCloseTo(
+      savedWanderAngle,
+      5,
+    );
+    expect(AnimalBehaviour.secondsSinceDeposit[loadedAnimal$]).toBeCloseTo(
+      savedSinceDeposit,
+      5,
+    );
+    expect(AnimalBehaviour.depositIntervalSeconds[loadedAnimal$]).toBeCloseTo(
+      savedInterval,
+      5,
+    );
   });
 });

@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { logger } from "@/utils/logger";
+
 /**
  * Every paintable surface material, in the order of the ids below.
  *
@@ -361,7 +363,7 @@ export const createSurfaceMaterialTexture = (
         localStorage.setItem(key, jsonString);
         return true;
       } catch (error) {
-        console.error("Failed to save surface materials:", error);
+        logger.error(`Failed to save surface materials: ${error}`);
         return false;
       }
     },
@@ -385,7 +387,7 @@ export const createSurfaceMaterialTexture = (
           importData.terrainSize !== terrainSize ||
           !Array.isArray(importData.data)
         ) {
-          console.error("Invalid surface material data format");
+          logger.error("Invalid surface material data format");
           return false;
         }
 
@@ -397,7 +399,7 @@ export const createSurfaceMaterialTexture = (
         texture.needsUpdate = true;
         return true;
       } catch (error) {
-        console.error("Failed to load surface materials:", error);
+        logger.error(`Failed to load surface materials: ${error}`);
         return false;
       }
     },
@@ -425,7 +427,7 @@ export const createSurfaceMaterialTexture = (
           importData.terrainSize !== terrainSize ||
           !Array.isArray(importData.data)
         ) {
-          console.error("Invalid surface material data format");
+          logger.error("Invalid surface material data format");
           return false;
         }
 
@@ -437,7 +439,7 @@ export const createSurfaceMaterialTexture = (
         texture.needsUpdate = true;
         return true;
       } catch (error) {
-        console.error("Failed to import surface materials:", error);
+        logger.error(`Failed to import surface materials: ${error}`);
         return false;
       }
     },

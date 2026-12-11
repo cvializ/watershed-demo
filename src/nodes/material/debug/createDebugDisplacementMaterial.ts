@@ -4,7 +4,7 @@ import * as THREE from "three";
  * Creates a debug material that visualizes displacement as colors.
  * Uses the displacement map to show height variations.
  */
-export function createDebugDisplacementMaterial(): THREE.ShaderMaterial {
+export const createDebugDisplacementMaterial = (): THREE.ShaderMaterial => {
   const vertexShader = `
     uniform sampler2D uDisplacementMap;
     uniform float uDisplacementScale;
@@ -55,4 +55,4 @@ export function createDebugDisplacementMaterial(): THREE.ShaderMaterial {
     vertexShader,
     fragmentShader,
   });
-}
+};

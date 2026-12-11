@@ -3,19 +3,20 @@ import { observe, onAdd, onRemove } from "bitecs";
 import type { SceneInitSystem } from "@/scene/types";
 
 import { Hidden, MeshRef } from "@/components/components";
-import { getMesh, type MeshEnum } from "@/scene/resources/mesh";
+import { resolveEntityMesh } from "@/scene/resources/meshInstances";
 import { logger } from "@/utils/logger";
 
 const hideSystem: SceneInitSystem = (world) => {
   observe(world, onAdd(Hidden, MeshRef), (entity$) => {
-    // Get all material meshes
     logger.debug("hidden");
-    const meshId = MeshRef.ref[entity$] as string;
+    const meshId = MeshRef.ref[entity$];
     if (!meshId) {
       logger.error(`entity ${entity$} MeshRef not found in world`);
       return;
     }
-    const mesh = getMesh(meshId as MeshEnum);
+    // Resolve the entity's own instance for per-entity mesh types, so hiding
+    // one entity does not toggle the shared mesh the others use.
+    const mesh = resolveEntityMesh(entity$, meshId);
     if (!mesh) {
       logger.error(`mesh with name ${meshId} not found in scene`);
       return;
@@ -26,14 +27,12 @@ const hideSystem: SceneInitSystem = (world) => {
 
 const showSystem: SceneInitSystem = (world) => {
   observe(world, onRemove(Hidden, MeshRef), (entity$) => {
-    // Get all material meshes
-
-    const meshId = MeshRef.ref[entity$] as MeshEnum;
+    const meshId = MeshRef.ref[entity$];
     if (!meshId) {
       logger.error(`entity ${entity$} MeshRef not found in world`);
       return;
     }
-    const mesh = getMesh(meshId as MeshEnum);
+    const mesh = resolveEntityMesh(entity$, meshId);
     if (!mesh) {
       logger.error(`mesh with name ${meshId} not found in scene`);
       return;

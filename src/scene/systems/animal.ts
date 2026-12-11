@@ -1,36 +1,37 @@
-import { query } from "bitecs";
-
 import type { OrganicDeposit } from "@/gpu/waterFlowSimulation/variables/createGpuTerrainQuality";
 import type { SceneSystem } from "@/scene/types";
 
-import { Animal, Position, Velocity } from "@/components/components";
+import {
+  Animal,
+  AnimalBehaviour,
+  Position,
+  Velocity,
+} from "@/components/components";
 import { ANIMAL_RADIUS } from "@/scene/resources/meshes/animal";
 import { getTerrainHeightAt } from "@/scene/resources/meshes/terrainHeightSampler";
 import { getOrganicMatterDepositor } from "@/scene/resources/organicMatterDeposition";
 import { getSurfaceMaterialTexture } from "@/scene/resources/surfaceMaterialTexture";
 import { TERRAIN_HALF_SIZE, TERRAIN_SIZE } from "@/terrain/constants";
+import { getQuery } from "@/utils/queryCache";
+import { randomDepositIntervalSeconds } from "@/world/factories/animal";
 
-// Behaviour state per animal. Wander cadence and deposit cadence both accumulate seconds of game time -
-// never wall-clock time - so pausing does not quietly advance behaviour.
-type AnimalBehaviourState = {
-  wanderAngle: number;
-  secondsSinceDirectionChange: number;
-  // Deposit cadence: how long since the last pat, how long until the next one is due, and how much of the current
-  // pat's release window is still to run (positive means this animal is dropping right now).
-  secondsSinceDeposit: number;
-  depositIntervalSeconds: number;
-  depositWindowSeconds: number;
-};
+const ANIMAL_TERMS = [Animal, Position, Velocity, AnimalBehaviour];
 
-const animalBehaviourState = new Map<number, AnimalBehaviourState>();
+/**
+ * Unit-circle directions for `count` evenly spaced angles, precomputed once so
+ * the per-animal, per-frame grazing and gradient loops avoid repeated trig.
+ * The loops used to build the same angles inline from `Math.PI` steps.
+ */
+const directionTable = (count: number) =>
+  Array.from({ length: count }, (_unused, index) => {
+    const angle = (index / count) * Math.PI * 2;
+    return { cos: Math.cos(angle), sin: Math.sin(angle) };
+  });
 
-// Animals do not drop in unison: the interval between pats is drawn per animal, and redrawn after every pat.
-const MIN_DEPOSIT_INTERVAL_SECONDS = 7;
-const MAX_DEPOSIT_INTERVAL_SECONDS = 15;
-
-const randomDepositIntervalSeconds = (): number =>
-  MIN_DEPOSIT_INTERVAL_SECONDS +
-  Math.random() * (MAX_DEPOSIT_INTERVAL_SECONDS - MIN_DEPOSIT_INTERVAL_SECONDS);
+// Outer ring: the 8 grazing directions, reused for the gradient's outer probes.
+const OUTER_DIRECTIONS = directionTable(8);
+// Inner ring: the 4 directions the gradient probes around each outer point.
+const INNER_DIRECTIONS = directionTable(4);
 
 // How long one pat keeps releasing. Short against the interval above so the ground receives dots rather than a smear
 // of everywhere an animal stood, and long enough to survive a frame or two of a slow machine.
@@ -60,24 +61,6 @@ const dropOrganicMatter = (deposit: OrganicDeposit): void => {
   }
 };
 
-// State is created lazily the first time an animal is stepped.
-const getBehaviourState = (entity$: number): AnimalBehaviourState => {
-  const existingState = animalBehaviourState.get(entity$);
-  if (existingState) {
-    return existingState;
-  }
-  const newState: AnimalBehaviourState = {
-    wanderAngle: Math.random() * Math.PI * 2,
-    secondsSinceDirectionChange: 0,
-    // Start part-way through the interval so a freshly loaded herd does not all drop at the same moment.
-    secondsSinceDeposit: Math.random() * randomDepositIntervalSeconds(),
-    depositIntervalSeconds: randomDepositIntervalSeconds(),
-    depositWindowSeconds: 0,
-  };
-  animalBehaviourState.set(entity$, newState);
-  return newState;
-};
-
 /**
  * Animal system - makes animals move toward grass, eat it, and leave organic matter behind.
  *
@@ -105,8 +88,8 @@ export const animalSystem: SceneSystem = (world, _scene, dt): void => {
     return;
   }
 
-  // Get all animal entities with Position and Velocity
-  const animals$ = query(world, [Animal, Position, Velocity]);
+  // Get all animal entities with Position, Velocity, and behaviour state
+  const animals$ = getQuery(world, ANIMAL_TERMS).dense;
 
   if (animals$.length === 0) {
     return;
@@ -127,14 +110,22 @@ export const animalSystem: SceneSystem = (world, _scene, dt): void => {
     const x = Position.x[entity$];
     const z = Position.z[entity$];
 
-    // Initialize behaviour state for this animal if needed
-    const state = getBehaviourState(entity$);
+    // Behaviour state lives on the entity, so a loaded world resumes each
+    // animal's wander and deposit cadence. Read it into locals and write it
+    // back once at the end of the step.
+    let wanderAngle = AnimalBehaviour.wanderAngle[entity$];
+    let secondsSinceDirectionChange =
+      AnimalBehaviour.secondsSinceDirectionChange[entity$];
+    let secondsSinceDeposit = AnimalBehaviour.secondsSinceDeposit[entity$];
+    let depositIntervalSeconds =
+      AnimalBehaviour.depositIntervalSeconds[entity$];
+    let depositWindowSeconds = AnimalBehaviour.depositWindowSeconds[entity$];
 
     // Step 1: Check if there's grass nearby (within grazing radius)
     let hasGrassNearby = false;
-    for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
-      const checkX = x + Math.cos(angle) * grazingRadius;
-      const checkZ = z + Math.sin(angle) * grazingRadius;
+    for (const { cos: cosAngle, sin: sinAngle } of OUTER_DIRECTIONS) {
+      const checkX = x + cosAngle * grazingRadius;
+      const checkZ = z + sinAngle * grazingRadius;
       if (
         checkX >= -TERRAIN_HALF_SIZE &&
         checkX <= TERRAIN_HALF_SIZE &&
@@ -158,11 +149,9 @@ export const animalSystem: SceneSystem = (world, _scene, dt): void => {
 
     if (!hasGrassNearby) {
       // Sample grass in multiple directions at detection radius
-      const sampleCount = 8;
-      for (let i = 0; i < sampleCount; i++) {
-        const angle = (i / sampleCount) * Math.PI * 2;
-        const checkX = x + Math.cos(angle) * grassDetectionRadius;
-        const checkZ = z + Math.sin(angle) * grassDetectionRadius;
+      for (const { cos: cosAngle, sin: sinAngle } of OUTER_DIRECTIONS) {
+        const checkX = x + cosAngle * grassDetectionRadius;
+        const checkZ = z + sinAngle * grassDetectionRadius;
 
         if (
           checkX >= -TERRAIN_HALF_SIZE &&
@@ -172,10 +161,9 @@ export const animalSystem: SceneSystem = (world, _scene, dt): void => {
         ) {
           // Count grass in a small area around this point
           let grassCount = 0;
-          for (let j = 0; j < 4; j++) {
-            const innerAngle = (j / 4) * Math.PI * 2;
-            const innerX = checkX + Math.cos(innerAngle) * 1.0;
-            const innerZ = checkZ + Math.sin(innerAngle) * 1.0;
+          for (const { cos: cosInner, sin: sinInner } of INNER_DIRECTIONS) {
+            const innerX = checkX + cosInner * 1.0;
+            const innerZ = checkZ + sinInner * 1.0;
             if (
               innerX >= -TERRAIN_HALF_SIZE &&
               innerX <= TERRAIN_HALF_SIZE &&
@@ -196,23 +184,23 @@ export const animalSystem: SceneSystem = (world, _scene, dt): void => {
           }
 
           // Add to gradient weighted by grass count
-          grassDirectionX += Math.cos(angle) * grassCount;
-          grassDirectionZ += Math.sin(angle) * grassCount;
+          grassDirectionX += cosAngle * grassCount;
+          grassDirectionZ += sinAngle * grassCount;
         }
       }
     }
 
     // Step 3: Update wander direction periodically, on accumulated game time
-    state.secondsSinceDirectionChange += dt;
-    if (state.secondsSinceDirectionChange >= directionChangeInterval) {
+    secondsSinceDirectionChange += dt;
+    if (secondsSinceDirectionChange >= directionChangeInterval) {
       // Change to a new random direction
-      state.wanderAngle = Math.random() * Math.PI * 2;
-      state.secondsSinceDirectionChange -= directionChangeInterval;
+      wanderAngle = Math.random() * Math.PI * 2;
+      secondsSinceDirectionChange -= directionChangeInterval;
     }
 
     // Step 4: Calculate final velocity - blend wander direction with grass gradient
-    const wanderDirX = Math.cos(state.wanderAngle);
-    const wanderDirZ = Math.sin(state.wanderAngle);
+    const wanderDirX = Math.cos(wanderAngle);
+    const wanderDirZ = Math.sin(wanderAngle);
 
     // Normalize grass direction if it has magnitude
     const grassMagnitude = Math.sqrt(
@@ -299,15 +287,15 @@ export const animalSystem: SceneSystem = (world, _scene, dt): void => {
 
     // Step 8: Drop organic matter where it stands, on the same game-time cadence as navigation - a paused world does
     // not quietly fertilise its pastures any more than it quietly grazes them.
-    state.secondsSinceDeposit += dt;
-    if (state.secondsSinceDeposit >= state.depositIntervalSeconds) {
-      state.secondsSinceDeposit -= state.depositIntervalSeconds;
-      state.depositWindowSeconds = DEPOSIT_WINDOW_SECONDS;
-      state.depositIntervalSeconds = randomDepositIntervalSeconds();
+    secondsSinceDeposit += dt;
+    if (secondsSinceDeposit >= depositIntervalSeconds) {
+      secondsSinceDeposit -= depositIntervalSeconds;
+      depositWindowSeconds = DEPOSIT_WINDOW_SECONDS;
+      depositIntervalSeconds = randomDepositIntervalSeconds();
     }
 
-    if (state.depositWindowSeconds > 0) {
-      state.depositWindowSeconds -= dt;
+    if (depositWindowSeconds > 0) {
+      depositWindowSeconds -= dt;
       dropOrganicMatter({
         // Terrain-local coordinates, exactly as the grazing above reads them: world space shifted by half the terrain
         // size, which is also how water and pollutant sources are placed.
@@ -318,5 +306,12 @@ export const animalSystem: SceneSystem = (world, _scene, dt): void => {
       });
     }
 
+    // Write the updated cadence back to the component.
+    AnimalBehaviour.wanderAngle[entity$] = wanderAngle;
+    AnimalBehaviour.secondsSinceDirectionChange[entity$] =
+      secondsSinceDirectionChange;
+    AnimalBehaviour.secondsSinceDeposit[entity$] = secondsSinceDeposit;
+    AnimalBehaviour.depositIntervalSeconds[entity$] = depositIntervalSeconds;
+    AnimalBehaviour.depositWindowSeconds[entity$] = depositWindowSeconds;
   }
 };

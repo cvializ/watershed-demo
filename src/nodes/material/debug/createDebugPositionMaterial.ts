@@ -4,7 +4,7 @@ import * as THREE from "three";
  * Creates a debug material that visualizes vertex positions as colors.
  * Uses the position attribute directly mapped to RGB values.
  */
-export function createDebugPositionMaterial(): THREE.ShaderMaterial {
+export const createDebugPositionMaterial = (): THREE.ShaderMaterial => {
   const vertexShader = `
     varying vec3 vPosition;
     
@@ -53,4 +53,4 @@ export function createDebugPositionMaterial(): THREE.ShaderMaterial {
     vertexShader,
     fragmentShader,
   });
-}
+};

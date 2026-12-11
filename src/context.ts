@@ -48,8 +48,6 @@ export const createGameWorldContext = () => ({
   watershedHighlight: false,
   // Water quality state: which substance the Water Quality view (visualizationMode 7) shows
   pollutantSpecies: 0 as PollutantSpeciesId,
-  // Entity currently right-clicked and shown in the inspector pane, or -1 for none.
-  selectedEntity$: -1,
   // Entity that is the active first-person viewpoint (rendered from), or -1 to
   // use the default overhead orbit camera. Set from the Viewpoints UI.
   activeViewpoint$: -1,

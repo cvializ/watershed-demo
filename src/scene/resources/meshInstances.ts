@@ -48,6 +48,9 @@ export const createMeshInstance = (
   if (!factory) {
     throw new Error(`No instance factory registered for mesh ${meshId}`);
   }
+  // A recycled entity id can still own a previous instance; dispose it before
+  // overwriting so the old mesh does not leak.
+  disposeMeshInstance(entity$);
   const instance = factory();
   entityInstances.set(entity$, instance);
   return instance;
@@ -77,6 +80,18 @@ export const resolveEntityMesh = (
 };
 
 /**
+ * Dispose a mesh instance's geometry and material.
+ */
+const disposeInstanceMesh = (instance: THREE.Mesh): void => {
+  instance.geometry.dispose();
+  if (Array.isArray(instance.material)) {
+    instance.material.forEach((material) => material.dispose());
+  } else {
+    instance.material.dispose();
+  }
+};
+
+/**
  * Dispose and forget a per-entity instance.
  */
 export const disposeMeshInstance = (entity$: number): void => {
@@ -85,12 +100,22 @@ export const disposeMeshInstance = (entity$: number): void => {
     return;
   }
   entityInstances.delete(entity$);
-  instance.geometry.dispose();
-  if (Array.isArray(instance.material)) {
-    instance.material.forEach((material) => material.dispose());
-  } else {
-    instance.material.dispose();
+  disposeInstanceMesh(instance);
+};
+
+/**
+ * Remove every live per-entity instance from the scene and dispose it.
+ *
+ * Used when the world is reset on load: the pre-load meshes would otherwise
+ * stay in the scene, since `resetWorld` clears the entity table without
+ * running the `onRemove` observers that normally detach them.
+ */
+export const disposeAllMeshInstances = (scene: THREE.Scene): void => {
+  for (const instance of entityInstances.values()) {
+    scene.remove(instance);
+    disposeInstanceMesh(instance);
   }
+  entityInstances.clear();
 };
 
 /**

@@ -4,7 +4,7 @@ import * as THREE from "three";
  * Creates a debug material that visualizes height ranges with colors.
  * Different height ranges are shown with different colors.
  */
-export function createDebugHeightRangeMaterial(): THREE.ShaderMaterial {
+export const createDebugHeightRangeMaterial = (): THREE.ShaderMaterial => {
   const vertexShader = `
     varying float vPositionY;
     
@@ -56,4 +56,4 @@ export function createDebugHeightRangeMaterial(): THREE.ShaderMaterial {
     vertexShader,
     fragmentShader,
   });
-}
+};

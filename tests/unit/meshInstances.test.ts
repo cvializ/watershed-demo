@@ -49,6 +49,23 @@ test.describe("meshInstances", () => {
     expect(getMeshInstance(100)).toBeUndefined();
   });
 
+  test("disposes a previous instance when a recycled id is reused", () => {
+    const first = createMeshInstance(100, MeshEnum.Animal);
+
+    let geometryDisposed = false;
+    first.geometry.addEventListener("dispose", () => {
+      geometryDisposed = true;
+    });
+
+    const second = createMeshInstance(100, MeshEnum.Animal);
+
+    // The new instance replaces the old one, and the old geometry was disposed
+    // rather than left for the garbage collector to hold via the cache.
+    expect(second).not.toBe(first);
+    expect(getMeshInstance(100)).toBe(second);
+    expect(geometryDisposed).toBe(true);
+  });
+
   test("each animal renderable gets its own mesh at its own position", () => {
     const world = createWorld(createGameWorldContext());
     const scene = new THREE.Scene();

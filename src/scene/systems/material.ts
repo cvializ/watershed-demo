@@ -1,16 +1,16 @@
-import { query } from "bitecs";
-import * as THREE from "three";
-
 import type { SceneSystem } from "@/scene/types";
 
-import { MaterialRef, MeshRef, Name } from "@/components/components";
-import { getMaterial, MaterialEnum } from "@/scene/resources/material";
-import { getMesh, MeshEnum } from "@/scene/resources/mesh";
+import { MaterialRef, MeshRef } from "@/components/components";
+import { getMaterial } from "@/scene/resources/material";
+import { getMesh } from "@/scene/resources/mesh";
+import { getQuery } from "@/utils/queryCache";
 import { logger } from "@/utils/logger";
+
+const MATERIAL_MESH_TERMS = [MeshRef, MaterialRef];
 
 export const materialSystem: SceneSystem = (world) => {
   // Get all material meshes
-  const materialMeshes$ = query(world, [MeshRef, MaterialRef]);
+  const materialMeshes$ = getQuery(world, MATERIAL_MESH_TERMS).dense;
 
   for (const mesh$ of materialMeshes$) {
     const meshId = MeshRef.ref[mesh$];
@@ -18,7 +18,7 @@ export const materialSystem: SceneSystem = (world) => {
       logger.error(`entity ${mesh$} MeshRef not found in world`);
       continue;
     }
-    const mesh = getMesh(meshId as MeshEnum) as THREE.Mesh;
+    const mesh = getMesh(meshId);
     if (!mesh) {
       logger.error(`mesh with id ${meshId} not found in scene`);
       continue;
@@ -29,10 +29,10 @@ export const materialSystem: SceneSystem = (world) => {
       continue;
     }
 
-    const material = getMaterial(materialId as MaterialEnum);
+    const material = getMaterial(materialId);
     if (mesh.material !== material) {
       logger.info(
-        `[material] changing entity ${Name.value[mesh$]} changing to ${materialId}`,
+        `[material] changing entity ${mesh$} changing to ${materialId}`,
       );
       mesh.material = material;
     }

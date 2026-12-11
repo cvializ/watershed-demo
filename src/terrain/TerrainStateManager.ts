@@ -4,6 +4,7 @@ import {
   saveTerrainGeometryState,
   type TerrainGeometryState,
 } from "@/scene/resources/meshes/terrainGeometryState";
+import { logger } from "@/utils/logger";
 
 /**
  * Terrain state management for undo/redo and checkpoint functionality.
@@ -94,7 +95,7 @@ export const createTerrainStateManager = (): TerrainStateManager => {
         restoreTerrainGeometryState(state);
         return true;
       } catch (error) {
-        console.error("[terrain:state] Failed to restore state:", error);
+        logger.error(`[terrain:state] Failed to restore state: ${error}`);
         return false;
       }
     },
@@ -124,9 +125,8 @@ export const createTerrainStateManager = (): TerrainStateManager => {
         restoreTerrainGeometryState(checkpointState);
         return true;
       } catch (error) {
-        console.error(
-          "[terrain:state] Failed to restore from checkpoint:",
-          error,
+        logger.error(
+          `[terrain:state] Failed to restore from checkpoint: ${error}`,
         );
         return false;
       }

@@ -14,20 +14,48 @@ import {
   Terrain,
   Velocity,
 } from "@/components/components";
+import { getQuery } from "@/utils/queryCache";
 
 type EntityInspectorProps = {
   world: GameWorldContext;
 };
 
+// The `Selected` tag is the single source of truth for which entity is
+// inspected, so the pane derives the id from the query instead of a context
+// field that could drift out of sync.
+const SELECTED_TERMS = [Selected];
+
+/**
+ * Display label for an inspected entity.
+ *
+ * `Name` is only carried by entities whose label is user-set (viewpoints), so
+ * fall back to the entity's kind tag, then to its raw id.
+ */
+const describeEntity = (world: GameWorldContext, entity$: number): string => {
+  if (hasComponent(world, entity$, Name)) {
+    return Name.value[entity$];
+  }
+  if (hasComponent(world, entity$, Terrain)) {
+    return "Terrain";
+  }
+  if (hasComponent(world, entity$, Animal)) {
+    return "Animal";
+  }
+  if (hasComponent(world, entity$, Camera)) {
+    return "Camera";
+  }
+  return `Entity ${entity$}`;
+};
+
 /**
  * Properties pane for the right-clicked entity.
  *
- * Only rendered while an entity carries `Selected` (i.e. `world.selectedEntity$`
- * points at an entity that still has that tag). Shows whatever components that
- * entity actually has; unknown entity ids or deselection hide the pane.
+ * Only rendered while an entity carries `Selected` (read back off the tag's
+ * query). Shows whatever components that entity actually has; unknown entity
+ * ids or deselection hide the pane.
  */
 export const EntityInspector = ({ world }: EntityInspectorProps) => {
-  const entity$ = world.selectedEntity$;
+  const entity$ = getQuery(world, SELECTED_TERMS).dense[0] ?? -1;
 
   // A stale id (or none) shows nothing, so the pane reflects actual selection.
   if (entity$ < 0 || !hasComponent(world, entity$, Selected)) {
@@ -43,11 +71,7 @@ export const EntityInspector = ({ world }: EntityInspectorProps) => {
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>
-        {hasComponent(world, entity$, Name)
-          ? Name.value[entity$]
-          : `Entity ${entity$}`}
-      </div>
+      <div style={styles.header}>{describeEntity(world, entity$)}</div>
 
       {hasComponent(world, entity$, Position) &&
         row(

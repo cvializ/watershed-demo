@@ -4,7 +4,7 @@ import * as THREE from "three";
  * Creates a debug material that visualizes time-based animation.
  * Shows how values change over time using color cycling.
  */
-export function createDebugTimeMaterial(): THREE.ShaderMaterial {
+export const createDebugTimeMaterial = (): THREE.ShaderMaterial => {
   const vertexShader = `
     void main() {
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -40,4 +40,4 @@ export function createDebugTimeMaterial(): THREE.ShaderMaterial {
     vertexShader,
     fragmentShader,
   });
-}
+};

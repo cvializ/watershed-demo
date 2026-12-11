@@ -7,6 +7,7 @@ import type { SurfaceMaterialType } from "@/scene/resources/textures/surfaceMate
 import type { SurfaceMaterialTexture } from "@/scene/resources/textures/surfaceMaterial";
 import { TERRAIN_SIZE } from "@/terrain/constants";
 import type { TerrainPainter } from "@/terrain/paintTerrain";
+import { logger } from "@/utils/logger";
 
 /**
  * Configuration for terrain painting interaction.
@@ -166,7 +167,7 @@ export const createTerrainPaintingSystem = (
     const now = performance.now();
     if (now - lastPaintTime < paintCooldown) return;
 
-    console.log("[painting] Painting at", event.clientX, event.clientY);
+    logger.debug(`[painting] Painting at ${event.clientX}, ${event.clientY}`);
     event.preventDefault();
     event.stopPropagation();
     paintAtMousePosition(event);
@@ -254,11 +255,9 @@ export const createTerrainPaintingSystem = (
   // Paint at current mouse position
   const paintAtMousePosition = (event: MouseEvent): void => {
     if (!camera || !terrainMesh || !terrainPainter) {
-      console.log("[painting] Missing dependencies:", {
-        camera: !!camera,
-        terrainMesh: !!terrainMesh,
-        terrainPainter: !!terrainPainter,
-      });
+      logger.warn(
+        `[painting] Missing dependencies: camera=${!!camera} terrainMesh=${!!terrainMesh} terrainPainter=${!!terrainPainter}`,
+      );
       return;
     }
 
@@ -279,18 +278,14 @@ export const createTerrainPaintingSystem = (
       // Store last world position for UI display
       lastWorldPosition = { x, y };
 
-      console.log(
-        "[painting] Painting at world point",
-        point,
-        "-> terrain coords",
-        x,
-        y,
+      logger.debug(
+        `[painting] Painting at world point ${point.x}, ${point.z} -> terrain coords ${x}, ${y}`,
       );
 
       // Paint at this location
       terrainPainter.paint(x, y, config.brushMaterial, config.brushRadius);
     } else {
-      console.log("[painting] No terrain intersection found");
+      logger.debug("[painting] No terrain intersection found");
       lastWorldPosition = null;
     }
   };
@@ -353,10 +348,8 @@ export const createTerrainPaintingSystem = (
               config.brushRadius,
             );
             lastHeightPaintTime = now;
-            console.log(
-              "[painting] Height edit", step, "at",
-              lastWorldPosition.x,
-              lastWorldPosition.y,
+            logger.debug(
+              `[painting] Height edit ${step} at ${lastWorldPosition.x}, ${lastWorldPosition.y}`,
             );
           }
         }
@@ -425,7 +418,7 @@ export const createTerrainPaintingSystem = (
 
     saveSurfaceMaterials: (key?: string): boolean => {
       if (!surfaceMaterialTexture) {
-        console.warn("No surface material texture available");
+        logger.warn("No surface material texture available");
         return false;
       }
       return surfaceMaterialTexture.save(key);
@@ -433,7 +426,7 @@ export const createTerrainPaintingSystem = (
 
     loadSurfaceMaterials: (key?: string): boolean => {
       if (!surfaceMaterialTexture) {
-        console.warn("No surface material texture available");
+        logger.warn("No surface material texture available");
         return false;
       }
       return surfaceMaterialTexture.load(key);

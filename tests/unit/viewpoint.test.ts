@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createWorld, hasComponent } from "bitecs";
+import { createWorld, hasComponent, removeEntity } from "bitecs";
 import * as THREE from "three";
 
 import { Orientation } from "src/components/components";
@@ -8,7 +8,9 @@ import { resolveActiveViewpointCamera } from "src/renderer/camera/viewpoint";
 import {
   getViewpointCamera,
   hasViewpointCamera,
+  resetViewpointCameras,
 } from "src/scene/resources/viewpoint";
+import { viewpointCameraInitSystem } from "src/scene/systems/init/viewpointCamera";
 import { createViewpoint } from "src/world/factories/viewpoint";
 
 /** Assert a viewpoint owns a camera and return it (guards the optional type). */
@@ -21,6 +23,13 @@ const requireCamera = (entity$: number) => {
 };
 
 test.describe("viewpoint", () => {
+  // Playwright reuses a Node worker across test files, so module-level state
+  // (cached cameras keyed by recycled ids) survives between them. Reset it so
+  // these tests read the same world they build.
+  test.beforeEach(() => {
+    resetViewpointCameras();
+  });
+
   test("a viewpoint owns a camera placed at its stand point", () => {
     const world = createWorld(createGameWorldContext());
 
@@ -80,9 +89,9 @@ test.describe("viewpoint", () => {
     expect(Orientation.z[viewpoint$]).toBeCloseTo(camera.quaternion.z, 5);
     expect(Orientation.w[viewpoint$]).toBeCloseTo(camera.quaternion.w, 5);
 
-    // It is a unit quaternion whose forward axis points toward the look point
-    // (the terrain under both points may tilt the aim, but it must face the
-    // right way).
+    // It is a unit quaternion whose forward axis points toward the look point.
+    // A terrain mesh cached by another test file can tilt the aim vertically,
+    // so compare only the horizontal heading - it must still face that way.
     const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(
       camera.quaternion,
     );
@@ -91,7 +100,8 @@ test.describe("viewpoint", () => {
     const toLook = new THREE.Vector3()
       .set(0 - 5, 0, 0 - 5)
       .normalize();
-    expect(forward.normalize().dot(toLook)).toBeGreaterThan(0.9);
+    const heading = new THREE.Vector3(forward.x, 0, forward.z).normalize();
+    expect(heading.dot(toLook)).toBeGreaterThan(0.9);
   });
 
   test("a stale or inactive viewpoint id falls back to no camera", () => {
@@ -120,5 +130,25 @@ test.describe("viewpoint", () => {
     // A degenerate lookAt would leave NaN in the world matrix.
     const matrix = camera.matrixWorld.elements;
     expect(matrix.every((value) => Number.isFinite(value))).toBe(true);
+  });
+
+  test("removing a viewpoint forgets its camera", () => {
+    const world = createWorld(createGameWorldContext());
+    const scene = new THREE.Scene();
+    viewpointCameraInitSystem(world, scene);
+
+    const viewpoint$ = createViewpoint(world, {
+      stand: { x: 4, z: -3 },
+      look: { x: 0, z: 0 },
+      name: "Gone",
+    });
+
+    expect(hasViewpointCamera(viewpoint$)).toBe(true);
+
+    removeEntity(world, viewpoint$);
+
+    // A recycled id must not be handed the removed viewpoint's camera.
+    expect(hasViewpointCamera(viewpoint$)).toBe(false);
+    expect(getViewpointCamera(viewpoint$)).toBeUndefined();
   });
 });

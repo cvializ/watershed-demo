@@ -1,6 +1,6 @@
 import { addComponent, addEntity, type World } from "bitecs";
 
-import { Camera, Name, ObjectRef, Renderable } from "@/components/components";
+import { Camera, ObjectRef, Renderable } from "@/components/components";
 import { GeneralObjectEnum } from "@/scene/resources/object";
 import { logger } from "@/utils/logger";
 
@@ -15,9 +15,6 @@ export const createCamera = (world: World): number => {
   ObjectRef.ref[cameraEid] = GeneralObjectEnum.Camera;
 
   addComponent(world, cameraEid, Renderable);
-
-  addComponent(world, cameraEid, Name);
-  Name.value[cameraEid] = "Camera";
 
   return cameraEid;
 };

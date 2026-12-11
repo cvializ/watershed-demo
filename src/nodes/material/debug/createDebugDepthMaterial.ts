@@ -4,7 +4,7 @@ import * as THREE from "three";
  * Creates a debug material that visualizes depth as colors.
  * Closer objects are darker, farther objects are brighter.
  */
-export function createDebugDepthMaterial(): THREE.ShaderMaterial {
+export const createDebugDepthMaterial = (): THREE.ShaderMaterial => {
   const vertexShader = `
     void main() {
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -38,4 +38,4 @@ export function createDebugDepthMaterial(): THREE.ShaderMaterial {
     vertexShader,
     fragmentShader,
   });
-}
+};

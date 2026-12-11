@@ -5,7 +5,7 @@ import type { PollutantSpeciesId } from "@/gpu/waterFlowSimulation/variables/cre
 import type { RendererInitSystem } from "@/renderer/types";
 
 import { Terrain, MeshRef } from "@/components/components";
-import { getMesh, MeshEnum } from "@/scene/resources/mesh";
+import { getMesh } from "@/scene/resources/mesh";
 import { GeneralObjectEnum } from "@/scene/resources/object";
 import { getObject } from "@/scene/resources/objectCache";
 import { getOrganicMatterDepositor } from "@/scene/resources/organicMatterDeposition";
@@ -60,7 +60,7 @@ export const addWaterInitSystem: RendererInitSystem = (
       GeneralObjectEnum.Camera,
     ) as THREE.OrthographicCamera;
     const [terrainEid] = query(world, [Terrain, MeshRef]);
-    const terrainMesh = getMesh(MeshRef.ref[terrainEid] as MeshEnum);
+    const terrainMesh = getMesh(MeshRef.ref[terrainEid]);
 
     if (!camera || !terrainMesh) {
       return;

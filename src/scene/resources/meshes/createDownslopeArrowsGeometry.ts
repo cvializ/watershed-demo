@@ -7,10 +7,10 @@ import * as THREE from "three";
  * This version uses the terrain geometry's vertex normals to determine downslope direction,
  * avoiding redundant height calculations that were already performed during terrain generation.
  */
-export function createDownslopeArrowsGeometry(
+export const createDownslopeArrowsGeometry = (
   terrainGeometry: THREE.BufferGeometry,
   arrowLength: number = 0.5,
-): THREE.BufferGeometry {
+): THREE.BufferGeometry => {
   // Ensure normals are computed
   if (!terrainGeometry.attributes.normal) {
     terrainGeometry.computeVertexNormals();
@@ -69,4 +69,4 @@ export function createDownslopeArrowsGeometry(
   );
 
   return geometry;
-}
+};

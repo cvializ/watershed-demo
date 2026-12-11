@@ -7,6 +7,7 @@ import { initMaterials } from "@/scene/systems/init/material";
 import { initMeshes } from "@/scene/systems/init/mesh";
 import { initRenderables } from "@/scene/systems/init/renderable";
 import { initTextures } from "@/scene/systems/init/texture";
+import { viewpointCameraInitSystem } from "@/scene/systems/init/viewpointCamera";
 import { logger } from "@/utils/logger";
 
 export const sceneInitSystem: SceneInitSystem = (world, scene): void => {
@@ -19,6 +20,8 @@ export const sceneInitSystem: SceneInitSystem = (world, scene): void => {
   initObjects(world, scene);
 
   hiddenInitSystem(world, scene);
+
+  viewpointCameraInitSystem(world, scene);
 
   cameraLookInitSystem(world, scene);
 };

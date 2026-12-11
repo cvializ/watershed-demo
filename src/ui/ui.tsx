@@ -12,11 +12,10 @@ if (!uiContainer) {
 
 let uiRoot = createRoot(uiContainer);
 
-export function initGameUI() {
+export const initGameUI = () => {
   // React UI is already mounted, this is here for future initialization logic
-  console.log("Game UI initialized");
-}
+};
 
-export function renderGameUI(world: GameWorldContext) {
+export const renderGameUI = (world: GameWorldContext) => {
   uiRoot.render(<GameUI world={world} />);
-}
+};

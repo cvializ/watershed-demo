@@ -4,7 +4,7 @@ import * as THREE from "three";
  * Creates a debug material that visualizes face normals as colors.
  * Uses the geometry's face normals mapped to RGB values.
  */
-export function createDebugFaceNormalMaterial(): THREE.ShaderMaterial {
+export const createDebugFaceNormalMaterial = (): THREE.ShaderMaterial => {
   const vertexShader = `
     varying vec3 vNormal;
     
@@ -29,4 +29,4 @@ export function createDebugFaceNormalMaterial(): THREE.ShaderMaterial {
     vertexShader,
     fragmentShader,
   });
-}
+};

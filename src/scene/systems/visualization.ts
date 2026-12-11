@@ -1,11 +1,39 @@
-import { query } from "bitecs";
-
 import type { SceneSystem } from "@/scene/types";
 
 import { MaterialRef, Terrain } from "@/components/components";
 import { MaterialEnum } from "@/scene/resources/material";
 import { getMesh, MeshEnum } from "@/scene/resources/mesh";
+import { getQuery } from "@/utils/queryCache";
 import { logger } from "@/utils/logger";
+
+const TERRAIN_TERMS = [Terrain];
+
+/**
+ * Get the expected material ID for a given visualization mode
+ */
+const getCurrentMaterial = (mode: number): MaterialEnum => {
+  switch (mode) {
+    case 0:
+      return MaterialEnum.HeightVisualization;
+    case 1:
+      return MaterialEnum.Slope;
+    case 2:
+      return MaterialEnum.Normal;
+    case 3:
+      return MaterialEnum.Default;
+    case 4:
+    case 5:
+    case 7:
+      return MaterialEnum.WaterFlow;
+    case 6:
+      return MaterialEnum.TestingSimulation;
+    case 8:
+      return MaterialEnum.Reflections;
+    default:
+      // Default to WaterFlow for unknown modes
+      return MaterialEnum.WaterFlow;
+  }
+};
 
 export const visualizationSystem: SceneSystem = (world, _scene, _dt) => {
   // Get current visualization mode
@@ -28,7 +56,7 @@ export const visualizationSystem: SceneSystem = (world, _scene, _dt) => {
   }
 
   // Query for the terrain entity; skip the frame if it is not there yet.
-  const [terrain$] = query(world, [Terrain]);
+  const terrain$ = getQuery(world, TERRAIN_TERMS).dense[0];
   if (!terrain$) {
     logger.warn("[visualization:skip] no terrain entity found");
     return;
@@ -36,7 +64,7 @@ export const visualizationSystem: SceneSystem = (world, _scene, _dt) => {
 
   // Check if material needs to be updated by comparing current material with expected
   const currentMaterialId = getCurrentMaterial(vizMode);
-  const nextMaterialId = MaterialRef.ref[terrain$] as MaterialEnum;
+  const nextMaterialId = MaterialRef.ref[terrain$];
 
   // Update if mode changed OR material doesn't match expected
   const shouldUpdate =
@@ -87,30 +115,3 @@ export const visualizationSystem: SceneSystem = (world, _scene, _dt) => {
     }
   }
 };
-
-/**
- * Get the expected material ID for a given visualization mode
- */
-function getCurrentMaterial(mode: number): MaterialEnum {
-  switch (mode) {
-    case 0:
-      return MaterialEnum.HeightVisualization;
-    case 1:
-      return MaterialEnum.Slope;
-    case 2:
-      return MaterialEnum.Normal;
-    case 3:
-      return MaterialEnum.Default;
-    case 4:
-    case 5:
-    case 7:
-      return MaterialEnum.WaterFlow;
-    case 6:
-      return MaterialEnum.TestingSimulation;
-    case 8:
-      return MaterialEnum.Reflections;
-    default:
-      // Default to WaterFlow for unknown modes
-      return MaterialEnum.WaterFlow;
-  }
-}

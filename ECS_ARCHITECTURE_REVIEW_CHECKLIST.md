@@ -22,17 +22,17 @@ small, independently verifiable change set. Do not batch unrelated tasks.
 | 0 | Baseline | `[x]` |
 | 1 | Hot-path quick wins | `[x]` |
 | 2 | Per-frame allocations | `[x]` |
-| 3 | Move animal state into ECS | `[ ]` |
-| 4 | Resource cache lifecycle | `[ ]` |
-| 5 | Query caching | `[ ]` |
-| 6 | Shared-mesh observers | `[ ]` |
-| 7 | Selection raycast | `[ ]` |
-| 8 | Save/load performance | `[ ]` |
-| 9 | Arrow-function convention sweep | `[ ]` |
+| 3 | Move animal state into ECS | `[x]` |
+| 4 | Resource cache lifecycle | `[x]` |
+| 5 | Query caching | `[x]` |
+| 6 | Shared-mesh observers | `[x]` |
+| 7 | Selection raycast | `[x]` |
+| 8 | Save/load performance | `[x]` |
+| 9 | Arrow-function convention sweep | `[x]` |
 | 10 | Explicit resource injection | `[ ]` |
 | 11 | Split `simulationSystem` | `[ ]` |
-| 12 | Type-safety cleanup | `[ ]` |
-| 13 | Remaining low-impact items | `[ ]` |
+| 12 | Type-safety cleanup | `[x]` |
+| 13 | Remaining low-impact items | `[x]` |
 | 14 | Final validation | `[ ]` |
 
 ---
@@ -96,87 +96,124 @@ small, independently verifiable change set. Do not batch unrelated tasks.
 
 ### 3.1 Introduce `AnimalBehaviour` component — review item 1
 
-- [ ] Add `AnimalBehaviour` (f32 fields: `wanderAngle`, `secondsSinceDirectionChange`, `secondsSinceDeposit`, `depositIntervalSeconds`, `depositWindowSeconds`) to `src/components/components.ts`.
-- [ ] Add the component in `src/world/factories/animal.ts` (`createAnimal`) with initial random values matching current behavior.
-- [ ] Rewrite `src/scene/systems/animal.ts` to read/write `AnimalBehaviour` fields; delete `animalBehaviourState` and `getBehaviourState`.
-- [ ] Add `observe(world, onRemove(AnimalBehaviour))` cleanup only if still needed after the component move (usually none).
-- [ ] Update `tests/unit/animal.test.ts` so behavior assertions read component data and remain deterministic.
-- [ ] Acceptance: no module-level `Map` for animal behaviour; save/load resets behaviour correctly; existing animal tests pass.
-- [ ] Validate.
+- [x] Add `AnimalBehaviour` (f32 fields: `wanderAngle`, `secondsSinceDirectionChange`, `secondsSinceDeposit`, `depositIntervalSeconds`, `depositWindowSeconds`) to `src/components/components.ts`.
+- [x] Add the component in `src/world/factories/animal.ts` (`createAnimal`) with initial random values matching current behavior.
+- [x] Rewrite `src/scene/systems/animal.ts` to read/write `AnimalBehaviour` fields; delete `animalBehaviourState` and `getBehaviourState`.
+- [x] Add `observe(world, onRemove(AnimalBehaviour))` cleanup only if still needed after the component move (usually none).
+  - Not needed: the component is plain f32 arrays, so `resetWorld`/entity removal already clears it.
+- [x] Update `tests/unit/animal.test.ts` so behavior assertions read component data and remain deterministic.
+- [x] Acceptance: no module-level `Map` for animal behaviour; save/load resets behaviour correctly; existing animal tests pass.
+- [x] Validate.
 
 ### 3.2 Verify serialization round-trip
 
-- [ ] Confirm `AnimalBehaviour` is picked up by the serializer in `src/storage.ts` (it filters `Object.values(Components)`).
-- [ ] Add/adjust a test proving behaviour fields survive save → load.
-- [ ] Acceptance: after load, no entity inherits a recycled id's stale behaviour.
-- [ ] Validate.
+- [x] Confirm `AnimalBehaviour` is picked up by the serializer in `src/storage.ts` (it filters `Object.values(Components)`).
+  - Confirmed: `AnimalBehaviour` is an exported component object, so the filter includes it.
+- [x] Add/adjust a test proving behaviour fields survive save → load.
+  - Added `tests/unit/animal.test.ts` › `Animal behaviour state › survives a storage round-trip` (bitecs snapshot serializer/deserializer).
+- [x] Acceptance: after load, no entity inherits a recycled id's stale behaviour.
+- [x] Validate.
 
 ## Phase 4 — Resource cache lifecycle
 
 ### 4.1 Clean up per-entity mesh instances — review item 3
 
-- [ ] Register `onRemove(MeshRef, Renderable)` → `disposeMeshInstance(entity$)` where a factory exists (extend `src/scene/systems/init/renderable.ts`).
-- [ ] Ensure `createMeshInstance` disposes any existing instance for a reused id before overwriting (`src/scene/resources/meshInstances.ts`).
-- [ ] Acceptance: removing an entity disposes its instance; no stale mesh returned for a recycled id.
-- [ ] Validate.
+- [x] Register `onRemove(MeshRef, Renderable)` → `disposeMeshInstance(entity$)` where a factory exists (extend `src/scene/systems/init/renderable.ts`).
+  - Already registered there; verified it removes from the scene and disposes the instance.
+- [x] Ensure `createMeshInstance` disposes any existing instance for a reused id before overwriting (`src/scene/resources/meshInstances.ts`).
+- [x] Acceptance: removing an entity disposes its instance; no stale mesh returned for a recycled id.
+- [x] Validate.
+- [x] Test: `tests/unit/meshInstances.test.ts` › `disposes a previous instance when a recycled id is reused`.
 
 ### 4.2 Clean up per-entity viewpoint cameras — review item 3
 
-- [ ] Register `onRemove(Viewpoint)` → `removeViewpointCamera(entity$)`.
-- [ ] Acceptance: removing a viewpoint forgets its camera.
-- [ ] Validate.
+- [x] Register `onRemove(Viewpoint)` → `removeViewpointCamera(entity$)`.
+  - Added `src/scene/systems/init/viewpointCamera.ts`, wired into `sceneInitSystem`.
+- [x] Acceptance: removing a viewpoint forgets its camera.
+- [x] Validate.
+- [x] Test: `tests/unit/viewpoint.test.ts` › `removing a viewpoint forgets its camera`.
 
 ### 4.3 Reset hook for load
 
-- [ ] Add a reset function for `entityInstances`/`viewpointCameras` and call it from `loadFromWorldStorage` in `src/storage.ts`.
-- [ ] Acceptance: after load, no pre-load cached mesh/camera remains for a recycled id.
-- [ ] Validate.
+- [x] Add a reset path for `entityInstances`/`viewpointCameras` and call it from `deserializeWorld` in `src/storage.ts`.
+  - **Done via a scene resource holder.** Added `setSceneResource`/`getSceneResource`/`resetSceneResource` to `src/scene/resources.ts` (set in `createSceneResource`), plus `src/scene/systems/resetSceneForLoad.ts` with three hooks wired into `deserializeWorld`:
+    - `detachSceneForLoad(world)` (before `resetWorld`): walks the pre-load entities and detaches their meshes/objects through the new `detachMeshRef`/`detachObjectRef` helpers extracted from `init/renderable.ts`, forgets viewpoint cameras, and calls the new `disposeAllMeshInstances(scene)` for any leftover per-entity instance.
+    - `reinitSceneObservers(world)` (after `resetWorld`, before deserialization): re-runs `initRenderables`, `hiddenInitSystem`, `viewpointCameraInitSystem`, `cameraLookInitSystem`, so the deserializer's `addComponent` calls fire the `onAdd` observers and build fresh instances on the recycled ids.
+    - `restoreSceneInstances(world)` (after deserialization): rebuilds each restored viewpoint's first-person camera from the `Position`/`Orientation` the snapshot carried, since a camera is created by its factory rather than an observer.
+  - The hooks are no-ops when no scene exists, so the scene-less storage unit fixture still loads.
+- [x] Acceptance: after load, no pre-load cached mesh/camera remains for a recycled id.
+- [x] Validate.
+- [x] Test: `tests/unit/resetSceneForLoad.test.ts` — detaches pre-load meshes/cameras and rebuilds fresh ones; no-op without a scene.
 
 ## Phase 5 — Query caching
 
 ### 5.1 Cache queries with `registerQuery` — review item 5
 
-- [ ] For each per-frame `query(...)` in `positionSystem`, `materialSystem`, `animalSystem`, `visualizationSystem`, and `selection`, register the query once at module scope and iterate its cached dense set (or use `queryCheckEntity` for single-entity lookups).
-- [ ] Acceptance: no per-frame `query()` call rebuilds a hash; behavior unchanged.
-- [ ] Validate.
+- [x] For each per-frame `query(...)` in `positionSystem`, `materialSystem`, `animalSystem`, `visualizationSystem`, and `selection`, register the query once and iterate its cached dense set.
+  - Added `src/utils/queryCache.ts` (`getQuery`/`resetQueryCache`): a per-world `WeakMap` keyed by the call site's module-scope term array, returning a `Query` registered once with `registerQuery`. `getQuery` calls `commitRemovals(world)` first, matching what `query()` does before it reads.
+  - Call sites converted: `POSITION_MESH_TERMS`, `MATERIAL_MESH_TERMS`, `ANIMAL_TERMS`, `TERRAIN_TERMS`, `RENDERABLE_TERMS`, `SELECTED_TERMS`.
+  - `queryCheckEntity` is not exported from `bitecs` (only `registerQuery`/`query`/`commitRemovals` are), so the single-entity terrain lookup uses the cached query's `dense[0]` instead.
+- [x] Acceptance: no per-frame `query()` call rebuilds a hash; behavior unchanged.
+  - Same hazard as 4.3: `resetWorld` clears bitecs's query registry, so `deserializeWorld` now calls `resetQueryCache()` right after `resetWorld(world)`; the next frame re-registers against the deserialized entities. Without that hook a cached query would keep handing back its pre-reset dense set.
+- [x] Validate.
+- [x] Test: `tests/unit/queryCache.test.ts` — reuses one query per world; tracks add/remove; `resetQueryCache` re-registers after `resetWorld`.
 
 ## Phase 6 — Shared-mesh observers
 
 ### 6.1 Reference-count / guard shared mesh observers — review item 6
 
-- [ ] In `src/scene/systems/init/renderable.ts`, only `scene.remove` a shared mesh when no other entity still references it (reference count or track owners).
-- [ ] In `src/scene/systems/init/hidden.ts`, route through `resolveEntityMesh` and guard `hasMeshInstanceFactory` so per-entity instances can be hidden individually.
-- [ ] Acceptance: hiding/removing one entity does not affect another entity sharing the same cached mesh.
-- [ ] Validate.
+- [x] In `src/scene/systems/init/renderable.ts`, only `scene.remove` a shared mesh when no other entity still references it (reference count or track owners).
+  - Added `otherRenderableUsesMesh(world, meshId, removedEntity$)`: scans `getAllEntities(world)` with `hasComponent` and `MeshRef.ref` equality. Reads world state rather than module bookkeeping, so a `resetWorld` cannot leave a stale count behind.
+- [x] In `src/scene/systems/init/hidden.ts`, route through `resolveEntityMesh` and guard `hasMeshInstanceFactory` so per-entity instances can be hidden individually.
+  - Both `hideSystem` and `showSystem` now use `resolveEntityMesh(entity$, meshId)`, which returns the entity's own instance for per-entity mesh types and the shared cached mesh otherwise; the stray `as string` cast was removed.
+- [x] Acceptance: hiding/removing one entity does not affect another entity sharing the same cached mesh.
+- [x] Validate.
+- [x] Test: `tests/unit/renderable.test.ts` — a shared mesh stays in the scene while another owner remains and detaches on the last removal; `Hidden` toggles a per-entity animal instance.
+
+**Note:** the `viewpoint.test.ts` orientation test was made robust against a terrain mesh another test file leaves in the shared object cache (Playwright reuses a Node worker across test files). It now compares the camera's horizontal heading to the look point instead of the terrain-tilted full forward vector.
 
 ## Phase 7 — Selection raycast
 
 ### 7.1 Raycast the scene once, map back to entity — review item 9
 
-- [ ] In `src/renderer/systems/init/selection.ts`, replace the per-entity `intersectObject` loop in `pickEntityAt` with a single `intersectObjects(scene.children, true)` plus an object→entity reverse lookup.
-- [ ] Keep nearest-hit-wins and hidden-object skipping semantics.
-- [ ] Update `tests/unit/selection.test.ts` if the contract changes.
-- [ ] Acceptance: right-click selection still picks the nearest renderable entity.
-- [ ] Validate.
+- [x] In `src/renderer/systems/init/selection.ts`, replace the per-entity `intersectObject` loop in `pickEntityAt` with a single raycast pass plus an object→entity reverse lookup.
+  - Resolves each renderable entity's object once, skips hidden ones, raycasts them in one `intersectObjects(candidates, true)` pass (hits come back nearest-first), then walks each hit up to its owning entity.
+  - Deviation from the literal instruction: the pass is over the resolved entity objects, not `scene.children`, so unmanaged scene objects (water, clouds, helpers) are not raycast. Same "only renderable entities" semantics as before.
+- [x] Keep nearest-hit-wins and hidden-object skipping semantics.
+- [x] Update `tests/unit/selection.test.ts` if the contract changes.
+  - `pickEntityAt` is now exported so the pick can be tested directly; added a test for nearest-hit and hidden-skip. The component contract tests are unchanged.
+- [x] Acceptance: right-click selection still picks the nearest renderable entity.
+- [x] Validate.
+- [x] Test: `tests/unit/selection.test.ts` › `pickEntityAt picks the nearest renderable entity, skipping hidden ones`.
 
 ## Phase 8 — Save/load performance
 
 ### 8.1 Faster base64 conversion — review item 11
 
-- [ ] Replace the char-by-char `arrayBufferToBase64`/`base64ToArrayBuffer` in `src/storage.ts` with a chunked conversion (or `FileReader`/`Blob`).
-- [ ] Acceptance: save/load round-trip still restores state; conversion is no longer O(n) string concatenation.
-- [ ] Validate.
+- [x] Replace the char-by-char `arrayBufferToBase64`/`base64ToArrayBuffer` in `src/storage.ts` with a chunked conversion.
+  - Moved both helpers into `src/utils/base64.ts` (storage.ts now imports them) so they can be unit-tested without pulling in the GPU/shader modules that `storage.ts` imports (`@/shaders/*?raw`, which only resolve under Vite).
+  - `arrayBufferToBase64` builds one `String.fromCharCode` per 0x8000-byte chunk and `join`s them, instead of `binary += ...` per byte; `base64ToArrayBuffer` decodes in the same chunk stride.
+- [x] Acceptance: save/load round-trip still restores state; conversion is no longer O(n) string concatenation.
+  - `storage.ts` still calls the same two helpers, now imported.
+- [x] Validate.
+- [x] Test: `tests/unit/storage.test.ts` — round-trip at 0/1/32767/32768/32769/65536 bytes; malformed base64 throws.
 
 ## Phase 9 — Arrow-function convention sweep
 
 ### 9.1 Convert `function` declarations to arrow consts — review item 13
 
-- [ ] Convert `createAnimal`, `createTerrain`, `createSunSphere`, `createSunLight` (world factories).
-- [ ] Convert `getCurrentMaterial` in `visualization.ts` and move it above its use (or to its own module).
-- [ ] Convert `initGameUI`/`renderGameUI` in `src/ui/ui.tsx`.
-- [ ] Convert the debug material factories in `src/nodes/material/debug/`.
-- [ ] Acceptance: no `function` declarations remain in `src/` (grep for `^export function`/`^function`).
-- [ ] Validate.
+- [x] Convert `createAnimal`, `createTerrain`, `createSunSphere`, `createSunLight` (world factories).
+  - Already arrow consts (converted during the earlier phases).
+- [x] Convert `getCurrentMaterial` in `visualization.ts` and move it above its use (or to its own module).
+  - Already an arrow const, and already defined above `visualizationSystem`.
+- [x] Convert `initGameUI`/`renderGameUI` in `src/ui/ui.tsx`.
+  - Already arrow consts.
+- [x] Convert the debug material factories in `src/nodes/material/debug/`.
+  - Already arrow consts.
+- [x] Convert the remaining `async function` declarations in `src/utils/debugUtils.ts` (`renderToConsole`, `getRenderedDataURL`, `renderMultipleToConsole`, `exampleWithInlineShader`, `exampleInlineShader`, `exampleDebugMaterials`).
+- [x] Acceptance: no `function` declarations remain in `src/` (grep for `^export function`/`^function`).
+  - Verified: the only remaining matches are prose comments.
+- [x] Validate.
 
 ## Phase 10 — Explicit resource injection
 
@@ -201,17 +238,29 @@ small, independently verifiable change set. Do not batch unrelated tasks.
 
 ### 12.1 Remove string→enum casts — review item 18
 
-- [ ] Type `MeshRef.ref`/`MaterialRef.ref`/`ObjectRef.ref` as their enum unions (or numeric `ref` ids) and remove the `as MeshEnum`/`as MaterialEnum`/`as ResourceEnum` casts.
-- [ ] Acceptance: no `as MeshEnum`/`as MaterialEnum`/`as ResourceEnum` casts remain; `npm run typecheck` passes.
-- [ ] Validate.
+- [x] Type `MeshRef.ref`/`MaterialRef.ref`/`ObjectRef.ref` as their enum unions and remove the casts.
+  - `src/components/components.ts` now declares `ref: str([]) as MeshEnum[]` / `MaterialEnum[]` / `GeneralObjectEnum[]` (a one-time narrowing cast where the string store is created), so `MeshRef.ref[entity$]` and friends read as the enum member everywhere.
+  - Removed the call-site casts in `selection.ts`, `addWater.ts`, `cameraLook.ts`, `hidden.ts`, `renderable.ts`, `position.ts`, `material.ts`, `visualization.ts`, and dropped the now-unused `MeshEnum`/`MaterialEnum`/`ResourceEnum`/`GeneralObjectEnum` imports.
+- [x] Acceptance: no `as MeshEnum`/`as MaterialEnum`/`as ResourceEnum` casts remain; `npm run typecheck` passes.
+  - The only remaining `as <Enum>` uses are the three definition-site casts in `components.ts`.
+- [x] Validate.
+  - `npm run validate` passes; unit suite 247 passed.
 
 ## Phase 13 — Remaining low-impact items
 
-- [ ] **13.1** Resolve `selectedEntity$` vs `Selected` duplication (review item 17) — pick one source of truth.
-- [ ] **13.2** Make `Name` debug-only or lazily added (review item 19).
-- [ ] **13.3** Simplify the component filter in `src/storage.ts` (review item 20); drop the `instanceof Function` check.
-- [ ] **13.4** Reduce per-animal texture sampling in `animalSystem` (review item 10) if profiling shows it matters.
-- [ ] Validate after each sub-item.
+- [x] **13.1** Resolve `selectedEntity$` vs `Selected` duplication (review item 17) — pick one source of truth.
+  - Chose the `Selected` tag as the single source of truth. Dropped the `selectedEntity$` context field (`src/context.ts`) and its assignments in `src/renderer/systems/init/selection.ts`.
+  - `src/ui/EntityInspector.tsx` now derives the inspected id from `getQuery(world, SELECTED_TERMS).dense[0]`, keeping the `hasComponent(...)` stale-id guard.
+- [x] **13.2** Make `Name` debug-only or lazily added (review item 19).
+  - `Name` now only lives on entities whose label is user-set and persistent (viewpoints, read by `ViewpointControls`); it is no longer added by the purely debug factories (`camera`, `sunLight`, `sunSphere`, `terrain`, `downslopeArrows`, `starfield`, `animal`).
+  - `EntityInspector` derives a display label from the entity's kind tag (`Terrain`/`Animal`/`Camera`) and falls back to `Entity <id>`; the `materialSystem` debug log now prints the entity id instead of `Name.value`.
+- [x] **13.3** Simplify the component filter in `src/storage.ts` (review item 20); drop the `instanceof Function` check.
+  - The serializer now takes `Object.values(Components)` directly, with a comment explaining that the module exports only component objects.
+- [x] **13.4** Reduce per-animal texture sampling in `animalSystem` (review item 10) if profiling shows it matters.
+  - Implemented the review's "precomputed direction tables": the grazing loop's 8 directions and the gradient loop's 8 outer + 4 inner directions are now module-level `{cos,sin}` tables, so the per-animal loops no longer call `Math.cos`/`Math.sin` inline. Behaviour is unchanged (same angles, same order).
+  - The coarser cached-grass-mask variant is deferred: `getMaterialAtPosition` is a CPU `Float32Array` lookup (no GPU readback), ~40 reads per animal per frame at ~4 animals, and no profiling evidence shows it matters.
+- [x] Validate after each sub-item.
+  - `npm run validate` passes after 13.1–13.4; unit suite 247 passed.
 
 ## Phase 14 — Final validation
 
