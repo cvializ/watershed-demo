@@ -329,9 +329,9 @@ test.describe("Animal behaviour state", () => {
 
     // The interval is drawn per animal in the same 7-15 second window the old module state used, and the first pat
     // starts part-way through it so a fresh herd does not all drop at once.
-    expect(AnimalBehaviour.depositIntervalSeconds[animal$]).toBeGreaterThanOrEqual(
-      7,
-    );
+    expect(
+      AnimalBehaviour.depositIntervalSeconds[animal$],
+    ).toBeGreaterThanOrEqual(7);
     expect(AnimalBehaviour.depositIntervalSeconds[animal$]).toBeLessThanOrEqual(
       15,
     );

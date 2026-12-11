@@ -321,17 +321,17 @@ that carbon is present - so a plume rides across clean gravel and gets banked wh
 that already banked itself in the bed stays banked whether or not the food is still there, and thins only by
 die-off or by a film lifting it back up:
 
-| Uniform                   | Default | Role                                                                         |
-| ------------------------- | ------- | ---------------------------------------------------------------------------- |
-| `soilDepositRate`         | 0.06    | Fraction of water-borne bacteria the soil's organic matter catches per pass  |
-| `organicDepositThreshold` | 0.1     | Soil organic that saturates that rate; below it the deposit scales down      |
-| `washOffRate`             | 0.008   | Fraction of soil bacteria a film picks up per pass                           |
-| `organicWashOffRate`      | 0.06    | Fraction of the ground's organic matter a film scours off per pass           |
+| Uniform                   | Default | Role                                                                              |
+| ------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `soilDepositRate`         | 0.06    | Fraction of water-borne bacteria the soil's organic matter catches per pass       |
+| `organicDepositThreshold` | 0.1     | Soil organic that saturates that rate; below it the deposit scales down           |
+| `washOffRate`             | 0.008   | Fraction of soil bacteria a film picks up per pass                                |
+| `organicWashOffRate`      | 0.06    | Fraction of the ground's organic matter a film scours off per pass                |
 | `nitrogenAbsorptionRate`  | 0.08    | Fraction of the soil's nitrogen a wet film absorbs per pass (ground → water only) |
-| `organicConversionRate`   | 0.08    | Fraction of a compartment's organic matter that colonises into bacteria      |
-| `growthGain`              | 0.06    | Extra fraction converted per unit of population already in that compartment  |
-| `soilDecayRate`           | 0.02    | Die-off of the ground population, first order like the water column's fade   |
-| `organicDecayRate`        | 0.004   | Mineralisation of ground organic matter, so pats weather away (terrain-only) |
+| `organicConversionRate`   | 0.08    | Fraction of a compartment's organic matter that colonises into bacteria           |
+| `growthGain`              | 0.06    | Extra fraction converted per unit of population already in that compartment       |
+| `soilDecayRate`           | 0.02    | Die-off of the ground population, first order like the water column's fade        |
+| `organicDecayRate`        | 0.004   | Mineralisation of ground organic matter, so pats weather away (terrain-only)      |
 
 The exchange and growth rates come from `SUBSTANCE_EXCHANGE_RATES` and `BACTERIA_GROWTH`, both in
 `variables/substanceExchange.ts`, together with `ORGANIC_DEPOSIT_THRESHOLD`, which is what stops one side of a ledger
@@ -346,7 +346,7 @@ population would drive the water column negative. Exchange is applied after deca
 **Nitrogen.** Cultivated ground is the one way nitrogen reaches the soil: `NITROGEN_SUPPLY` (also in
 `substanceExchange.ts`) keeps a cell whose surface material reads as `cultivated` topped back up toward
 `cultivationNitrogenTarget`, and the one-way `nitrogenAbsorptionRate` carries some of that into any film above it.
-Unlike the organic and bacterial legs this is a *source* plus a one-way transfer, not a two-sided trade - nothing
+Unlike the organic and bacterial legs this is a _source_ plus a one-way transfer, not a two-sided trade - nothing
 precipitates dissolved nitrogen back onto the ground - so `totalNitrogen` is conserved across a pass only when the
 supply is off; with the supply on a fertilised field keeps giving nitrogen to the water that crosses it.
 

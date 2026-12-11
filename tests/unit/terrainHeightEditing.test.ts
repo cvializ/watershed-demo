@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-
 import { createTerrainHeightEditor } from "src/gpu/waterFlowSimulation/variables/createTerrainHeightEditing";
 
 const SIZE = 64;

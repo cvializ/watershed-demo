@@ -3,8 +3,8 @@ import type { SceneSystem } from "@/scene/types";
 import { MaterialRef, MeshRef } from "@/components/components";
 import { getMaterial } from "@/scene/resources/material";
 import { getMesh } from "@/scene/resources/mesh";
-import { getQuery } from "@/utils/queryCache";
 import { logger } from "@/utils/logger";
+import { getQuery } from "@/utils/queryCache";
 
 const MATERIAL_MESH_TERMS = [MeshRef, MaterialRef];
 

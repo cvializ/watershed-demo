@@ -1,3 +1,4 @@
+import type { GameWorldContext } from "@/context";
 import type { OrganicDeposit } from "@/gpu/waterFlowSimulation/variables/createGpuTerrainQuality";
 import type { SceneSystem } from "@/scene/types";
 
@@ -7,7 +8,6 @@ import {
   Position,
   Velocity,
 } from "@/components/components";
-import type { GameWorldContext } from "@/context";
 import { ANIMAL_RADIUS } from "@/scene/resources/meshes/animal";
 import { getTerrainHeightAt } from "@/scene/resources/meshes/terrainHeightSampler";
 import { getOrganicMatterDepositor } from "@/scene/resources/organicMatterDeposition";

@@ -29,7 +29,9 @@ test.describe("queryCache", () => {
 
     const entity$ = addEntity(world);
     addComponent(world, entity$, Position);
-    expect(Array.from(getQuery(world, POSITION_TERMS).dense)).toContain(entity$);
+    expect(Array.from(getQuery(world, POSITION_TERMS).dense)).toContain(
+      entity$,
+    );
 
     removeComponent(world, entity$, Position);
     // getQuery commits the deferred removal before the dense set is read.

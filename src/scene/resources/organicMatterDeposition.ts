@@ -1,5 +1,6 @@
 import type { GameWorldContext } from "@/context";
 import type { OrganicDeposit } from "@/gpu/waterFlowSimulation/variables/createGpuTerrainQuality";
+
 import { getGameResources } from "@/resources";
 
 /**
@@ -27,4 +28,5 @@ export const setOrganicMatterDepositor = (
  */
 export const getOrganicMatterDepositor = (
   world: GameWorldContext,
-): OrganicMatterDepositor | null => getGameResources(world).organicMatterDepositor;
+): OrganicMatterDepositor | null =>
+  getGameResources(world).organicMatterDepositor;

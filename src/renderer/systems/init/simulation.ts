@@ -5,6 +5,7 @@ import type { RendererInitSystem } from "@/renderer/types";
 import type { TerrainPainter } from "@/terrain/paintTerrain";
 
 import { createSimulationResource } from "@/renderer/resources/simulation";
+import { getGameResources } from "@/resources";
 import { MeshEnum, getMesh } from "@/scene/resources/mesh";
 import { GeneralObjectEnum } from "@/scene/resources/object";
 import { getObject } from "@/scene/resources/objectCache";
@@ -15,7 +16,6 @@ import {
   createTerrainStateManager,
   type TerrainStateManager,
 } from "@/terrain/TerrainStateManager";
-import { getGameResources } from "@/resources";
 import { logger } from "@/utils/logger";
 
 // Type declarations for window globals used in debugging/testing
@@ -44,7 +44,11 @@ export const recreateSimulationWithSavedState = (
   }
 
   // Recreate simulation with saved textures (surface material is handled in createSimulationResource)
-  const simulationResource = createSimulationResource(world, renderer, savedTextures);
+  const simulationResource = createSimulationResource(
+    world,
+    renderer,
+    savedTextures,
+  );
 
   const resources = getGameResources(world);
   resources.waterSimulation = simulationResource.waterSimulation;

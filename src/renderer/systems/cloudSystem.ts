@@ -13,12 +13,7 @@ import { logger } from "@/utils/logger";
  * the terrain geometry pass committed, so its colour and its motion are both
  * up to date this frame.
  */
-export const cloudSystem: RendererSystem = (
-  world,
-  scene,
-  _renderer,
-  dt,
-) => {
+export const cloudSystem: RendererSystem = (world, scene, _renderer, dt) => {
   // Skip updates when game is paused
   if (world.isPaused) {
     return;

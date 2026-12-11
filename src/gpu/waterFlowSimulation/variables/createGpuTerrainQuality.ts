@@ -178,7 +178,9 @@ export const createGpuTerrainQuality = (
   );
   // Bind the painted material before init, like water-velocity and sediment-flow do: only cells whose material
   // reads as cultivated lay nitrogen down, so an unpainted field (or a missing map, answered with grass) has none.
-  uniforms.surfaceMaterialMap = { value: surfaceMaterialMap ?? getUncultivatedTexture() };
+  uniforms.surfaceMaterialMap = {
+    value: surfaceMaterialMap ?? getUncultivatedTexture(),
+  };
 
   return {
     terrainQualityVariable,

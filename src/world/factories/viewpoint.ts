@@ -1,5 +1,6 @@
-import { addComponent, addEntity, type World } from "bitecs";
 import type { PerspectiveCamera } from "three";
+
+import { addComponent, addEntity, type World } from "bitecs";
 
 import {
   Name,
@@ -7,12 +8,12 @@ import {
   Position,
   Viewpoint,
 } from "@/components/components";
+import { getTerrainHeightAt } from "@/scene/resources/meshes/terrainHeightSampler";
 import {
   createFirstPersonCamera,
   setViewpointCamera,
   VIEWPOINT_EYE_HEIGHT,
 } from "@/scene/resources/viewpoint";
-import { getTerrainHeightAt } from "@/scene/resources/meshes/terrainHeightSampler";
 
 /**
  * Where a viewpoint stands and what it looks toward, in world X/Z.

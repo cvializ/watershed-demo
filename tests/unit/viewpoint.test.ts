@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { createWorld, hasComponent, removeEntity } from "bitecs";
-import * as THREE from "three";
-
 import { Orientation } from "src/components/components";
 import { createGameWorldContext } from "src/context";
 import { resolveActiveViewpointCamera } from "src/renderer/camera/viewpoint";
@@ -12,6 +10,7 @@ import {
 } from "src/scene/resources/viewpoint";
 import { viewpointCameraInitSystem } from "src/scene/systems/init/viewpointCamera";
 import { createViewpoint } from "src/world/factories/viewpoint";
+import * as THREE from "three";
 
 /** Assert a viewpoint owns a camera and return it (guards the optional type). */
 const requireCamera = (entity$: number) => {
@@ -57,8 +56,14 @@ test.describe("viewpoint", () => {
   test("two viewpoints keep separate cameras and switch independently", () => {
     const world = createWorld(createGameWorldContext());
 
-    const east$ = createViewpoint(world, { stand: { x: 8, z: -2 }, look: { x: 0, z: 0 } });
-    const west$ = createViewpoint(world, { stand: { x: -6, z: 7 }, look: { x: 0, z: 0 } });
+    const east$ = createViewpoint(world, {
+      stand: { x: 8, z: -2 },
+      look: { x: 0, z: 0 },
+    });
+    const west$ = createViewpoint(world, {
+      stand: { x: -6, z: 7 },
+      look: { x: 0, z: 0 },
+    });
 
     const eastCamera = requireCamera(east$);
     const westCamera = requireCamera(west$);
@@ -97,9 +102,7 @@ test.describe("viewpoint", () => {
     );
     expect(forward.lengthSq()).toBeCloseTo(1, 5);
 
-    const toLook = new THREE.Vector3()
-      .set(0 - 5, 0, 0 - 5)
-      .normalize();
+    const toLook = new THREE.Vector3().set(0 - 5, 0, 0 - 5).normalize();
     const heading = new THREE.Vector3(forward.x, 0, forward.z).normalize();
     expect(heading.dot(toLook)).toBeGreaterThan(0.9);
   });

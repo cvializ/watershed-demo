@@ -124,7 +124,11 @@ export const createCloudSphereSystem = (
     cloudColorG: number;
     cloudColorB: number;
   }): void => {
-    uniforms.uCloudColor.value.setRGB(world.cloudColorR, world.cloudColorG, world.cloudColorB);
+    uniforms.uCloudColor.value.setRGB(
+      world.cloudColorR,
+      world.cloudColorG,
+      world.cloudColorB,
+    );
   };
 
   return {

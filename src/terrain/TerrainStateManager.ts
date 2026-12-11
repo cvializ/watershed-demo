@@ -1,12 +1,12 @@
 import type { GameWorldContext } from "@/context";
 
+import { getGameResources } from "@/resources";
 import {
   cloneTerrainGeometryState,
   restoreTerrainGeometryState,
   saveTerrainGeometryState,
   type TerrainGeometryState,
 } from "@/scene/resources/meshes/terrainGeometryState";
-import { getGameResources } from "@/resources";
 import { logger } from "@/utils/logger";
 
 /**

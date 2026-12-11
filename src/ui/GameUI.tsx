@@ -4,10 +4,9 @@ import {
   type GameWorldContext,
 } from "@/context";
 import { POLLUTANT_SPECIES } from "@/gpu/waterFlowSimulation/variables/createGpuWaterQuality";
-
 import { getGameClock } from "@/renderer/resources/loop";
-import { getWaterSimulation } from "@/resources";
 import { trackWind } from "@/renderer/resources/wind";
+import { getWaterSimulation } from "@/resources";
 import {
   clearWorldStorage,
   loadFromWorldStorage,
@@ -35,10 +34,7 @@ export const GameUI = ({ world }: GameUiProps) => {
   // "change interval" slider dials in. Sampled on the game clock so the
   // displayed numbers are the ones the shaders are being handed.
   const clock = getGameClock(world);
-  const wind = trackWind(
-    world,
-    clock === null ? 0 : clock.getTime(),
-  );
+  const wind = trackWind(world, clock === null ? 0 : clock.getTime());
 
   // Get material under cursor from painting system
   const getMaterialUnderCursor = (): string | null => {
@@ -321,7 +317,9 @@ export const GameUI = ({ world }: GameUiProps) => {
           </div>
           <div style={styles.weatherRow}>
             <span style={styles.label}>Change interval: </span>
-            <span style={styles.value}>{world.windChangeInterval.toFixed(1)}s</span>
+            <span style={styles.value}>
+              {world.windChangeInterval.toFixed(1)}s
+            </span>
             <input
               type="range"
               min="0.1"
@@ -372,7 +370,9 @@ export const GameUI = ({ world }: GameUiProps) => {
               max="1"
               step="0.01"
               value={world.cloudDensity}
-              onChange={(e) => (world.cloudDensity = parseFloat(e.target.value))}
+              onChange={(e) =>
+                (world.cloudDensity = parseFloat(e.target.value))
+              }
               style={styles.slider}
               title="Cloud coverage threshold (lower = more clouds)"
             />

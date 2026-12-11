@@ -17,23 +17,23 @@ small, independently verifiable change set. Do not batch unrelated tasks.
 
 ## Progress legend
 
-| Phase | Scope | Status |
-| ----- | ----- | ------ |
-| 0 | Baseline | `[x]` |
-| 1 | Hot-path quick wins | `[x]` |
-| 2 | Per-frame allocations | `[x]` |
-| 3 | Move animal state into ECS | `[x]` |
-| 4 | Resource cache lifecycle | `[x]` |
-| 5 | Query caching | `[x]` |
-| 6 | Shared-mesh observers | `[x]` |
-| 7 | Selection raycast | `[x]` |
-| 8 | Save/load performance | `[x]` |
-| 9 | Arrow-function convention sweep | `[x]` |
-| 10 | Explicit resource injection | `[x]` |
-| 11 | Split `simulationSystem` | `[x]` |
-| 12 | Type-safety cleanup | `[x]` |
-| 13 | Remaining low-impact items | `[x]` |
-| 14 | Final validation | `[x]` |
+| Phase | Scope                           | Status |
+| ----- | ------------------------------- | ------ |
+| 0     | Baseline                        | `[x]`  |
+| 1     | Hot-path quick wins             | `[x]`  |
+| 2     | Per-frame allocations           | `[x]`  |
+| 3     | Move animal state into ECS      | `[x]`  |
+| 4     | Resource cache lifecycle        | `[x]`  |
+| 5     | Query caching                   | `[x]`  |
+| 6     | Shared-mesh observers           | `[x]`  |
+| 7     | Selection raycast               | `[x]`  |
+| 8     | Save/load performance           | `[x]`  |
+| 9     | Arrow-function convention sweep | `[x]`  |
+| 10    | Explicit resource injection     | `[x]`  |
+| 11    | Split `simulationSystem`        | `[x]`  |
+| 12    | Type-safety cleanup             | `[x]`  |
+| 13    | Remaining low-impact items      | `[x]`  |
+| 14    | Final validation                | `[x]`  |
 
 ---
 

@@ -15,8 +15,7 @@ test("save/load button sequence should work correctly", async ({ page }) => {
   // this waits for all three rather than "more than zero": a snapshot bug can leave one cycle green while another
   // silently restores nothing, so partial completion must not read as green.
   await page.waitForFunction(
-    () =>
-      Number(document.body.dataset.saveLoadTestsComplete ?? "0") >= 3,
+    () => Number(document.body.dataset.saveLoadTestsComplete ?? "0") >= 3,
     null,
   );
 });

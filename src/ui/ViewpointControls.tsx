@@ -3,8 +3,8 @@ import { query } from "bitecs";
 import type { GameWorldContext } from "@/context";
 
 import { Name, Viewpoint } from "@/components/components";
-import { createViewpoint } from "@/world/factories/viewpoint";
 import { TERRAIN_HALF_SIZE } from "@/terrain/constants";
+import { createViewpoint } from "@/world/factories/viewpoint";
 
 type ViewpointControlsProps = {
   world: GameWorldContext;
@@ -50,7 +50,7 @@ export const ViewpointControls = ({ world }: ViewpointControlsProps) => {
 
   const activeLabel =
     world.activeViewpoint$ >= 0
-      ? Name.value[world.activeViewpoint$] ?? "Viewpoint"
+      ? (Name.value[world.activeViewpoint$] ?? "Viewpoint")
       : "Overhead";
 
   // Arm/disarm click-to-place: while on, left-clicks on the terrain drop a new

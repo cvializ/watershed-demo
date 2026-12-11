@@ -2,15 +2,13 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import type { GameWorldContext } from "@/context";
+
 import { getGameResources } from "@/resources";
 
 export const getControls = (world: GameWorldContext): OrbitControls | null =>
   getGameResources(world).controls;
 
-export const updateControls = (
-  world: GameWorldContext,
-  dt: number,
-): void => {
+export const updateControls = (world: GameWorldContext, dt: number): void => {
   const controls = getControls(world);
   if (!controls) {
     return;

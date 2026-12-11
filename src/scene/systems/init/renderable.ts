@@ -82,10 +82,7 @@ export const detachMeshRef = (
  * Detach the cached object a renderable entity owns from the scene. Shared
  * between the `onRemove` observer and the load path.
  */
-export const detachObjectRef = (
-  scene: THREE.Scene,
-  entity$: number,
-): void => {
+export const detachObjectRef = (scene: THREE.Scene, entity$: number): void => {
   const objectRef = ObjectRef.ref[entity$];
   if (objectRef) {
     scene.remove(getObject(objectRef));

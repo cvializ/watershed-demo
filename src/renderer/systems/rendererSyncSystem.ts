@@ -1,8 +1,8 @@
 import type { RendererSystem } from "@/renderer/types";
 
+import { resolveActiveViewpointCamera } from "@/renderer/camera/viewpoint";
 import { updateControls } from "@/renderer/resources/camera";
 import { updateKeyboardCamera } from "@/renderer/resources/keyboardCamera";
-import { resolveActiveViewpointCamera } from "@/renderer/camera/viewpoint";
 import { cloudSystem } from "@/renderer/systems/cloudSystem";
 import { terrainGeometrySystem } from "@/renderer/systems/terrainGeometrySystem";
 import { uniformSyncSystem } from "@/renderer/systems/uniformSyncSystem";

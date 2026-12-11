@@ -182,7 +182,11 @@ export const trackWindFromClock = (
   // instants of an interval get sampled, the wind always runs from the true
   // wind of the previous interval to the true wind of this one, placed by
   // where the clock actually sits inside the interval.
-  const targetWind = drawWindWithin(strideStart, interval, WIND_COMPONENT_WINDOW);
+  const targetWind = drawWindWithin(
+    strideStart,
+    interval,
+    WIND_COMPONENT_WINDOW,
+  );
   const windFrom =
     strideStart === 0
       ? STARTING_WIND.wind

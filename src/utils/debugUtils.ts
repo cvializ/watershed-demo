@@ -106,7 +106,7 @@ export const renderToConsole = async (
     console.error("Error rendering to console:", error);
     throw error;
   }
-}
+};
 
 /**
  * Alternative function that returns the rendered data URL
@@ -147,7 +147,7 @@ export const getRenderedDataURL = async (
   scene.remove(mesh);
 
   return dataURL;
-}
+};
 
 /**
  * Logs multiple materials to console in a grid
@@ -181,7 +181,7 @@ export const renderMultipleToConsole = async (
     "%c---------------------------------",
     "color: #00ff88; font-weight: bold; font-size: 14px;",
   );
-}
+};
 
 /**
  * Example usage with an inline static shader
@@ -241,7 +241,7 @@ export const exampleWithInlineShader = async (): Promise<void> => {
     height: 256,
     showSize: true,
   });
-}
+};
 
 /**
  * Quick example: Render a simple colorful shader to console
@@ -314,7 +314,7 @@ export const exampleInlineShader = async (): Promise<void> => {
     "%c==============================",
     "color: #00ff88; font-weight: bold;",
   );
-}
+};
 
 /**
  * Example: Render all debug materials to console
@@ -336,4 +336,4 @@ export const exampleDebugMaterials = async (): Promise<void> => {
     "%c(Debug materials not yet implemented)",
     "color: #666; font-style: italic;",
   );
-}
+};

@@ -42,12 +42,7 @@ export type TerrainHeightMap = {
    * @param delta - Height change applied at the brush centre, relative to the height there now
    * @param radius - Brush radius in world units
    */
-  paint: (
-    x: number,
-    y: number,
-    delta: number,
-    radius: number,
-  ) => void;
+  paint: (x: number, y: number, delta: number, radius: number) => void;
 
   /**
    * The current terrain height at terrain position (x, y): the painted height where a stroke
@@ -148,12 +143,7 @@ export const createTerrainHeightMap = (
   };
 
   return {
-    paint: (
-      x: number,
-      y: number,
-      delta: number,
-      radius: number,
-    ): void => {
+    paint: (x: number, y: number, delta: number, radius: number): void => {
       const { u, v } = worldToUV(x, y);
 
       // Only walk the brush's bounding box, not the whole field.
@@ -195,10 +185,7 @@ export const createTerrainHeightMap = (
           const floor = base[index] - maxHeightEdit;
           const ceiling = base[index] + maxHeightEdit;
 
-          field[index * 4] = Math.min(
-            ceiling,
-            Math.max(floor, edited),
-          );
+          field[index * 4] = Math.min(ceiling, Math.max(floor, edited));
           field[index * 4 + 3] = 1;
         }
       }

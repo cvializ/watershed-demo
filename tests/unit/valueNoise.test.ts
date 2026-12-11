@@ -51,7 +51,10 @@ const minOf = (values: number[]): number =>
   values.reduce((lowest, value) => (value < lowest ? value : lowest), Infinity);
 
 const maxOf = (values: number[]): number =>
-  values.reduce((highest, value) => (value > highest ? value : highest), -Infinity);
+  values.reduce(
+    (highest, value) => (value > highest ? value : highest),
+    -Infinity,
+  );
 
 test.describe("latticeNoise2d", () => {
   test("is deterministic and stays inside [-1, 1]", () => {

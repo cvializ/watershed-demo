@@ -462,12 +462,8 @@ test.describe("gusts over the cultivated crop", () => {
       // back through vertical darkens the crop into the shade between the
       // stalks, and a gust that lays it over lifts it to the silver, with the
       // painted swatch as the mid-tone between the two.
-      expect(shaderSource).toContain(
-        "mix(standingGrain, stalkShade, -bend)",
-      );
-      expect(shaderSource).toContain(
-        "mix(standingGrain, windSilver, bend);",
-      );
+      expect(shaderSource).toContain("mix(standingGrain, stalkShade, -bend)");
+      expect(shaderSource).toContain("mix(standingGrain, windSilver, bend);");
 
       // And the mirror above still mirrors the GLSL's own numbers.
       expect(glslConstant(shaderSource, "GUST_WIDTH")).toBe(GUST_WIDTH);
@@ -518,8 +514,9 @@ test.describe("gusts over the cultivated crop", () => {
       uniformSyncSource.match(/uGustDrift\.value\.set\(/g) ?? [],
     ).toHaveLength(2);
     expect(
-      uniformSyncSource.match(/uGustSetTime\.value = cropGusts\.windSetTime/g) ??
-        [],
+      uniformSyncSource.match(
+        /uGustSetTime\.value = cropGusts\.windSetTime/g,
+      ) ?? [],
     ).toHaveLength(2);
 
     // And the wind the trail rides is drawn once per pass, so the two views of

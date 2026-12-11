@@ -28,7 +28,6 @@ export const addAnimal = (
   world: World,
   options: AnimalOptions = {},
 ): number => {
-
   const x = options.x ?? Math.random() * TERRAIN_SIZE - TERRAIN_SIZE / 2;
   const y = options.y ?? 0.5; // Default height to sit on terrain surface
   const z = options.z ?? Math.random() * TERRAIN_SIZE - TERRAIN_SIZE / 2;

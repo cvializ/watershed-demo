@@ -150,11 +150,7 @@ export const getCellIndicesInCircleAtLocal = (
 
   const cellIndices: number[] = [];
   for (let deltaRow = -radiusInCells; deltaRow <= radiusInCells; deltaRow++) {
-    for (
-      let deltaCol = -radiusInCells;
-      deltaCol <= radiusInCells;
-      deltaCol++
-    ) {
+    for (let deltaCol = -radiusInCells; deltaCol <= radiusInCells; deltaCol++) {
       // Skip the corners of the bounding box that fall outside the circle.
       if (deltaRow * deltaRow + deltaCol * deltaCol > radiusSquared) {
         continue;

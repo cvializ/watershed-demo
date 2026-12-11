@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { addComponent, addEntity, createWorld, resetWorld } from "bitecs";
-import * as THREE from "three";
-
 import {
   MeshRef,
   Orientation,
@@ -16,12 +14,12 @@ import {
   setSceneResource,
 } from "src/scene/resources";
 import { MeshEnum, setMesh } from "src/scene/resources/mesh";
+import { createAnimalMeshResource } from "src/scene/resources/meshes/animal";
 import {
   getMeshInstance,
   registerMeshInstanceFactory,
   resetMeshInstances,
 } from "src/scene/resources/meshInstances";
-import { createAnimalMeshResource } from "src/scene/resources/meshes/animal";
 import {
   getViewpointCamera,
   resetViewpointCameras,
@@ -35,6 +33,7 @@ import {
   restoreSceneInstances,
 } from "src/scene/systems/resetSceneForLoad";
 import { createAnimal } from "src/world/factories/animal";
+import * as THREE from "three";
 
 test.describe("resetSceneForLoad", () => {
   // Playwright reuses a Node worker across test files, so the module-level

@@ -3,8 +3,8 @@ import type { SceneSystem } from "@/scene/types";
 import { MaterialRef, Terrain } from "@/components/components";
 import { MaterialEnum } from "@/scene/resources/material";
 import { getMesh, MeshEnum } from "@/scene/resources/mesh";
-import { getQuery } from "@/utils/queryCache";
 import { logger } from "@/utils/logger";
+import { getQuery } from "@/utils/queryCache";
 
 const TERRAIN_TERMS = [Terrain];
 

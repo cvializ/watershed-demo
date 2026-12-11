@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { createGameWorldContext } from "src/context";
 import {
   CHANGE_INTERVAL_WINDOW,
   FIRST_CHANGE_INTERVAL,
 } from "src/core/windForecast";
-import { createGameWorldContext } from "src/context";
 import {
   type CropGustTrail,
   type FieldVector,
@@ -66,9 +66,7 @@ const gustsTravelled = (trail: CropGustTrail, gameTime: number): number => {
 
   return (
     dot(trail.bankedDrift, direction) +
-    GUST_SPEED *
-      windForce(trail.wind) *
-      (gameTime - trail.windSetTime)
+    GUST_SPEED * windForce(trail.wind) * (gameTime - trail.windSetTime)
   );
 };
 

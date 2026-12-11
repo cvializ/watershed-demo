@@ -18,24 +18,21 @@ import { getControls } from "@/renderer/resources/camera";
 import { getRenderer } from "@/renderer/resources/renderer";
 import { recreateSimulationWithSavedState } from "@/renderer/systems/init/simulation";
 import { getGameResources, getWaterSimulation } from "@/resources";
+import { getMaterial, MaterialEnum } from "@/scene/resources/material";
+import { GeneralObjectEnum } from "@/scene/resources/object";
+import { getObject } from "@/scene/resources/objectCache";
+import { getTexture, setTexture, TextureEnum } from "@/scene/resources/texture";
 import {
   detachSceneForLoad,
   reinitSceneObservers,
   restoreSceneInstances,
 } from "@/scene/systems/resetSceneForLoad";
-import { getMaterial, MaterialEnum } from "@/scene/resources/material";
-import { GeneralObjectEnum } from "@/scene/resources/object";
-import { getObject } from "@/scene/resources/objectCache";
-import { getTexture, setTexture, TextureEnum } from "@/scene/resources/texture";
 import { updateTerrainGeometryFromRenderTarget } from "@/scene/systems/updateTerrainGeometry";
 import { getTerrainStateManager } from "@/terrain/TerrainStateManager";
+import { arrayBufferToBase64, base64ToArrayBuffer } from "@/utils/base64";
 import { logger } from "@/utils/logger";
-import { getUniforms } from "@/utils/uniformUtils";
 import { resetQueryCache } from "@/utils/queryCache";
-import {
-  arrayBufferToBase64,
-  base64ToArrayBuffer,
-} from "@/utils/base64";
+import { getUniforms } from "@/utils/uniformUtils";
 
 /**
  * Create a serializer for the ECS world
@@ -52,7 +49,10 @@ const components = Object.values(Components);
 export const initSerializers = (world: GameWorldContext) => {
   logger.info("[storage:serializer:init]");
 
-  getGameResources(world).serializer = createSnapshotSerializer(world, components);
+  getGameResources(world).serializer = createSnapshotSerializer(
+    world,
+    components,
+  );
 };
 
 /** Create a fresh deserializer for deserialization */
@@ -503,20 +503,16 @@ export const loadFromWorldStorage = async (
       // Recreate simulation with restored textures (surface material is handled in createSimulationResource)
       const renderer = getRenderer(world);
       if (renderer) {
-        recreateSimulationWithSavedState(
-          world,
-          renderer,
-          {
-            heightMapTexture: textures.heightMapTexture,
-            waterHeightTexture: textures.waterHeightTexture,
-            velocityTexture: textures.velocityTexture,
-            sedimentTexture: textures.sedimentTexture,
-            cloudsTexture: textures.cloudsTexture,
-            waterQualityTexture: textures.waterQualityTexture,
-            terrainQualityTexture: textures.terrainQualityTexture,
-            surfaceMaterialTexture: textures.surfaceMaterialTexture, // Include surface material texture
-          },
-        );
+        recreateSimulationWithSavedState(world, renderer, {
+          heightMapTexture: textures.heightMapTexture,
+          waterHeightTexture: textures.waterHeightTexture,
+          velocityTexture: textures.velocityTexture,
+          sedimentTexture: textures.sedimentTexture,
+          cloudsTexture: textures.cloudsTexture,
+          waterQualityTexture: textures.waterQualityTexture,
+          terrainQualityTexture: textures.terrainQualityTexture,
+          surfaceMaterialTexture: textures.surfaceMaterialTexture, // Include surface material texture
+        });
         logger.info(
           "[storage:load:gpu] Successfully recreated simulation with restored state including terrain painting",
         );

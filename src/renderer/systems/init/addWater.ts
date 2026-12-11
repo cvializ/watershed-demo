@@ -5,13 +5,13 @@ import type { PollutantSpeciesId } from "@/gpu/waterFlowSimulation/variables/cre
 import type { RendererInitSystem } from "@/renderer/types";
 
 import { Terrain, MeshRef } from "@/components/components";
+import { getWaterSimulation } from "@/resources";
 import { getMesh } from "@/scene/resources/mesh";
 import { GeneralObjectEnum } from "@/scene/resources/object";
 import { getObject } from "@/scene/resources/objectCache";
 import { getOrganicMatterDepositor } from "@/scene/resources/organicMatterDeposition";
 import { TERRAIN_SIZE } from "@/terrain/constants";
 import { logger } from "@/utils/logger";
-import { getWaterSimulation } from "@/resources";
 
 const SIM_SIZE = 512;
 

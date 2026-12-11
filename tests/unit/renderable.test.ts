@@ -9,12 +9,12 @@ import {
 import { Hidden, MeshRef, Renderable } from "src/components/components";
 import { createGameWorldContext } from "src/context";
 import { MeshEnum, setMesh } from "src/scene/resources/mesh";
+import { createAnimalMeshResource } from "src/scene/resources/meshes/animal";
 import {
   getMeshInstance,
   registerMeshInstanceFactory,
   resetMeshInstances,
 } from "src/scene/resources/meshInstances";
-import { createAnimalMeshResource } from "src/scene/resources/meshes/animal";
 import { hiddenInitSystem } from "src/scene/systems/init/hidden";
 import { initRenderables } from "src/scene/systems/init/renderable";
 import { createAnimal } from "src/world/factories/animal";

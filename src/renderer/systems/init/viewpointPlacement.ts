@@ -8,8 +8,8 @@ import { resolveActiveViewpointCamera } from "@/renderer/camera/viewpoint";
 import { getMesh, MeshEnum } from "@/scene/resources/mesh";
 import { GeneralObjectEnum } from "@/scene/resources/object";
 import { getObject } from "@/scene/resources/objectCache";
-import { createViewpoint } from "@/world/factories/viewpoint";
 import { logger } from "@/utils/logger";
+import { createViewpoint } from "@/world/factories/viewpoint";
 
 /**
  * Pointer travel (pixels) that still counts as a "click" for viewpoint
@@ -49,7 +49,12 @@ export const viewpointPlacementInitSystem: RendererInitSystem = (
   });
 
   canvas.addEventListener("click", (event: MouseEvent) => {
-    if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey) {
+    if (
+      event.button !== 0 ||
+      event.shiftKey ||
+      event.ctrlKey ||
+      event.metaKey
+    ) {
       return;
     }
 

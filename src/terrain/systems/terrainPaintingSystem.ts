@@ -1,12 +1,11 @@
 import * as THREE from "three";
 
-import type {
-  TerrainHeightEditor,
-} from "@/gpu/waterFlowSimulation/variables/createTerrainHeightEditing";
+import type { TerrainHeightEditor } from "@/gpu/waterFlowSimulation/variables/createTerrainHeightEditing";
 import type { SurfaceMaterialType } from "@/scene/resources/textures/surfaceMaterial";
 import type { SurfaceMaterialTexture } from "@/scene/resources/textures/surfaceMaterial";
-import { TERRAIN_SIZE } from "@/terrain/constants";
 import type { TerrainPainter } from "@/terrain/paintTerrain";
+
+import { TERRAIN_SIZE } from "@/terrain/constants";
 import { logger } from "@/utils/logger";
 
 /**
@@ -338,9 +337,7 @@ export const createTerrainPaintingSystem = (
         if (raising !== lowering) {
           const now = performance.now();
           if (now - lastHeightPaintTime >= paintCooldown) {
-            const step = raising
-              ? HEIGHT_STROKE_STEP
-              : -HEIGHT_STROKE_STEP;
+            const step = raising ? HEIGHT_STROKE_STEP : -HEIGHT_STROKE_STEP;
             terrainHeightEditor.paint(
               lastWorldPosition.x,
               lastWorldPosition.y,

@@ -99,7 +99,13 @@ function gameLoop(deltaTime: number) {
 type TerrainPaintingConfig = {
   enabled: boolean; // Enable/disable painting
   brushMaterial:
-    "bareDirt" | "grass" | "rocks" | "cultivated" | "fallow" | "forest" | "marsh"; // Current brush material
+    | "bareDirt"
+    | "grass"
+    | "rocks"
+    | "cultivated"
+    | "fallow"
+    | "forest"
+    | "marsh"; // Current brush material
   brushRadius: number; // Brush radius in world units (default: 2.0)
   brushStrength: number; // Painting strength 0-1 (default: 1.0)
   paintKey: string; // Key to hold for painting (default: "Shift")
@@ -137,8 +143,8 @@ Each material type has specific properties that affect water flow:
 | Rocks      | 0.2 (low)         | 0.8 (faster flow)    | Gray (#808099)         |
 | Cultivated | 0.65 (fair)       | 1.15 (somewhat slow) | Light yellow (#DBCC66) |
 | Fallow     | 0.55 (near dirt)  | 1.05 (near normal)   | Dark yellow (#8C6B1F)  |
-| Forest     | 0.9 (very high)   | 1.6 (slow)             | Dark green (#0A2E0F)   |
-| Marsh      | 0.95 (best)       | 1.8 (slowest flow)     | Reed green (#476138)   |
+| Forest     | 0.9 (very high)   | 1.6 (slow)           | Dark green (#0A2E0F)   |
+| Marsh      | 0.95 (best)       | 1.8 (slowest flow)   | Reed green (#476138)   |
 
 Erosion is a separate table (`sediment-flow.frag`): erodibility is 1.0 for bare dirt, 0.3 for grass, 0.1 for
 rocks, 0.4 for cultivated (a crop field gives up soil a touch more readily than a sward), 0.85 for fallow

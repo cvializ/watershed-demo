@@ -7,12 +7,7 @@ import {
   type World,
 } from "bitecs";
 
-import {
-  Animal,
-  Name,
-  Position,
-  Velocity,
-} from "@/components/components";
+import { Animal, Name, Position, Velocity } from "@/components/components";
 import { createGameWorldContext, type GameWorldContext } from "@/context";
 import {
   clearWorldStorage,
@@ -276,7 +271,8 @@ await test("a saved herd comes back to its posts", async () => {
   // Load resets the world before deserializing, so the herd has to land back on the same two entities: if the
   // snapshot's ids came back mapped onto new ones, every entity the UI still pointed at would be stale.
   assert(
-    herdEntity$(world).join(",") === herd.map((record) => record.entity$).join(","),
+    herdEntity$(world).join(",") ===
+      herd.map((record) => record.entity$).join(","),
     "the herd came back on different entities than the ones that were saved",
   );
 

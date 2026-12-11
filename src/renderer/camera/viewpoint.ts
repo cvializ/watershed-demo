@@ -1,5 +1,6 @@
-import { hasComponent } from "bitecs";
 import type * as THREE from "three";
+
+import { hasComponent } from "bitecs";
 
 import type { GameWorldContext } from "@/context";
 

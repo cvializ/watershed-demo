@@ -73,7 +73,10 @@ test("deselection leaves no Selected entity", () => {
 });
 
 /** Add an entity whose mesh comes from the shared cache for `meshId`. */
-const addSharedMeshEntity = (world: Parameters<typeof pickEntityAt>[0], meshId: MeshEnum): number => {
+const addSharedMeshEntity = (
+  world: Parameters<typeof pickEntityAt>[0],
+  meshId: MeshEnum,
+): number => {
   const entity$ = addEntity(world);
   addComponent(world, entity$, MeshRef);
   MeshRef.ref[entity$] = meshId;

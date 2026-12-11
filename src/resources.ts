@@ -1,5 +1,5 @@
-import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { WebGLRenderer } from "three";
+import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import type { GameWorldContext } from "@/context";
 import type { GameClock } from "@/core/GameClock";

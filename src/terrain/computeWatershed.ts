@@ -539,7 +539,8 @@ export const traceWatershed = (
   gridDim: number,
   pourIndex: number,
   target: Uint8Array = new Uint8Array(gridDim * gridDim),
-): Uint8Array => traceWatershedFromPoints(network, gridDim, [pourIndex], target);
+): Uint8Array =>
+  traceWatershedFromPoints(network, gridDim, [pourIndex], target);
 
 /**
  * Return the set of cells whose water drains into `pourIndex` - the

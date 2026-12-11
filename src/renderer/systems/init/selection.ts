@@ -74,7 +74,11 @@ export const pickEntityAt = (world: World, ndc: THREE.Vector2): number => {
 
   for (const hit of raycaster.intersectObjects(candidates, true)) {
     // A hit can land on a child mesh, so walk up to the owning entity.
-    for (let node: THREE.Object3D | null = hit.object; node; node = node.parent) {
+    for (
+      let node: THREE.Object3D | null = hit.object;
+      node;
+      node = node.parent
+    ) {
       const entity$ = entityByObject.get(node);
       if (entity$ !== undefined) {
         return entity$;

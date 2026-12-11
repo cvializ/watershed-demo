@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { createTerrainGeometry, TERRAIN_MESH_SEGMENTS } from "src/scene/resources/meshes/terrain";
+import { getMesh, MeshEnum, setMesh } from "src/scene/resources/mesh";
+import {
+  createTerrainGeometry,
+  TERRAIN_MESH_SEGMENTS,
+} from "src/scene/resources/meshes/terrain";
 import {
   getTerrainHeightAt,
   resetTerrainHeightSampler,
 } from "src/scene/resources/meshes/terrainHeightSampler";
-import { getMesh, MeshEnum, setMesh } from "src/scene/resources/mesh";
 import { TERRAIN_HALF_SIZE, TERRAIN_SIZE } from "src/terrain/constants";
 import { calculateHeight } from "src/terrainUtils";
 import * as THREE from "three";

@@ -2,10 +2,10 @@ import * as THREE from "three";
 
 import type { GameWorldContext } from "@/context";
 import type { TerrainHeightEditor } from "@/gpu/waterFlowSimulation/variables/createTerrainHeightEditing";
-import { getGameResources } from "@/resources";
 import type { SurfaceMaterialType } from "@/scene/resources/textures/surfaceMaterial";
 import type { TerrainPainter } from "@/terrain/paintTerrain";
 
+import { getGameResources } from "@/resources";
 import {
   cloneTerrainGeometryState,
   restoreTerrainGeometryState,

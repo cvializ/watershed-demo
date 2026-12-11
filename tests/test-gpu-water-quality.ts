@@ -2011,13 +2011,9 @@ await test("a cultivated cell under standing water feeds nitrogen into the soil 
   // cell is independent, so the source and the absorption both stay easy to pin - and whole-texture parity against
   // the reference (which runs the same saturating source and the same one-way absorption) is what proves the two
   // copies of `exchangeAt` and the cultivation law agree.
-  const graph = createGraph(
-    zero,
-    zero,
-    nothing,
-    coefficientsFor(NITROGEN),
-    { material: cultivatedAtCell(CULTIVATED_CELL.column, CULTIVATED_CELL.row) },
-  );
+  const graph = createGraph(zero, zero, nothing, coefficientsFor(NITROGEN), {
+    material: cultivatedAtCell(CULTIVATED_CELL.column, CULTIVATED_CELL.row),
+  });
   computePasses(graph, 30);
   const fields = readFields(graph);
   const cell = texelIndex(CULTIVATED_CELL.column, CULTIVATED_CELL.row);
@@ -2057,8 +2053,7 @@ await test("a cultivated cell under standing water feeds nitrogen into the soil 
     cultivatedFlagAtCell(CULTIVATED_CELL.column, CULTIVATED_CELL.row),
   );
   assert(
-    worstDifference(fields.waterMass, cpuFields.waterMass) <=
-      PARITY_TOLERANCE,
+    worstDifference(fields.waterMass, cpuFields.waterMass) <= PARITY_TOLERANCE,
     `the fertilised cell disagrees with the reference in the water by ${String(worstDifference(fields.waterMass, cpuFields.waterMass))} - one copy of the nitrogen law has drifted`,
   );
   assert(

@@ -1,7 +1,8 @@
+import * as THREE from "three";
+
 import type { SceneSystem } from "@/scene/types";
 
 import { getStarfieldResource } from "@/scene/resources/meshes/starfield";
-import * as THREE from "three";
 
 /** Sun height above the horizon beyond which stars fade out entirely. */
 const STARFIELD_FADE_HEIGHT = 5;
@@ -51,8 +52,14 @@ export const starfieldSystem: SceneSystem = (world, _scene, _dt) => {
   }
 
   const starfield = getStarfieldResource();
-  const starPoints = starfield.children[0] as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
-  const streakLines = starfield.children[1] as THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  const starPoints = starfield.children[0] as THREE.Points<
+    THREE.BufferGeometry,
+    THREE.PointsMaterial
+  >;
+  const streakLines = starfield.children[1] as THREE.LineSegments<
+    THREE.BufferGeometry,
+    THREE.LineBasicMaterial
+  >;
 
   // Rotate the starfield sphere around the orbit axis to match the sun's angle.
   // Since the sphere is uniformly distributed, rotating it changes which stars

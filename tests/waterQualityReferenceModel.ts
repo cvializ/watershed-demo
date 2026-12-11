@@ -651,10 +651,10 @@ export const simulateWaterQualityReference = (
             (cultivated
               ? (options.cultivationNitrogenTarget -
                   ground[index + GROUND_CHANNEL_NITROGEN]) *
-                  Math.min(
-                    options.cultivationSupplyRate * options.dtScale,
-                    SUPPLY_CEILING,
-                  )
+                Math.min(
+                  options.cultivationSupplyRate * options.dtScale,
+                  SUPPLY_CEILING,
+                )
               : 0),
           0,
         );

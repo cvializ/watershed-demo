@@ -188,9 +188,7 @@ export const integrateWetMemory = (
       materialId < MATERIAL_TYPE_IDS.marsh + 0.5
     ) {
       const nextDry =
-        depth >= WET_DEPTH
-          ? 0.0
-          : Math.min(1.0, dryMemory + dayFraction);
+        depth >= WET_DEPTH ? 0.0 : Math.min(1.0, dryMemory + dayFraction);
       quantizedDry =
         Math.round(nextDry * MEMORY_STEPS_PER_DAY) / MEMORY_STEPS_PER_DAY;
       if (quantizedDry !== dryMemory) {

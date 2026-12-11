@@ -1,8 +1,8 @@
 import { f32, str } from "bitecs/serialization";
 
-import type { GeneralObjectEnum } from "@/scene/resources/object";
 import type { MaterialEnum } from "@/scene/resources/material";
 import type { MeshEnum } from "@/scene/resources/mesh";
+import type { GeneralObjectEnum } from "@/scene/resources/object";
 
 /** Tag components */
 export const Camera = {};

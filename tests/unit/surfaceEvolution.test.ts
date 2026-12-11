@@ -129,9 +129,10 @@ test("water banks memory on every ground, but only grass turns to marsh", () => 
     // marsh banks no dry days (standing water keeps breaking its streak)...
     for (let texel = 0; texel < TEXELS; texel++) {
       expect(memoryAt(surface, texel), `memory for id ${materialId}`).toBe(1.0);
-      expect(dryMemoryAt(surface, texel), `dry memory for id ${materialId}`).toBe(
-        0.0,
-      );
+      expect(
+        dryMemoryAt(surface, texel),
+        `dry memory for id ${materialId}`,
+      ).toBe(0.0);
       // ...and nothing besides grass converts, and a marsh stays what it is.
       expect(materialAt(surface, texel), `material for id ${materialId}`).toBe(
         materialId,

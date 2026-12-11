@@ -145,13 +145,16 @@ export const createGpuClouds = (
     getCloudTexture: (): THREE.Texture => {
       return gpuCompute.getCurrentRenderTarget(cloudVariable).texture;
     },
-    setWeather: (world: {
-      cloudWindX: number;
-      cloudWindY: number;
-      cloudSpeed: number;
-      cloudScale: number;
-      cloudDensity: number;
-    }, gameTime: number): void => {
+    setWeather: (
+      world: {
+        cloudWindX: number;
+        cloudWindY: number;
+        cloudSpeed: number;
+        cloudScale: number;
+        cloudDensity: number;
+      },
+      gameTime: number,
+    ): void => {
       // When wind direction changes, add the old wind's remaining contribution to
       // accumulatedDrift so the visual cloud position stays continuous (no jump).
       // The new wind direction then starts accumulating from windSetTime = gameTime.

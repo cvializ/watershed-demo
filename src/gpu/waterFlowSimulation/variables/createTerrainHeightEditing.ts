@@ -35,12 +35,7 @@ export type TerrainHeightEditor = {
    * @param delta - Height offset applied per stroke at the brush centre
    * @param radius - Brush radius in world units
    */
-  paint: (
-    x: number,
-    y: number,
-    delta: number,
-    radius: number,
-  ) => void;
+  paint: (x: number, y: number, delta: number, radius: number) => void;
 
   /**
    * Sample the current height offset at terrain position (x, y), nearest texel.
@@ -99,12 +94,7 @@ export const createTerrainHeightEditor = (
   };
 
   return {
-    paint: (
-      x: number,
-      y: number,
-      delta: number,
-      radius: number,
-    ): void => {
+    paint: (x: number, y: number, delta: number, radius: number): void => {
       const { u, v } = worldToUV(x, y);
 
       // Only walk the brush's bounding box, not the whole field.
@@ -128,7 +118,8 @@ export const createTerrainHeightEditor = (
 
           // Cosine falloff: full delta at the centre, smooth glide to zero at
           // the edge, so one stroke already forms a smooth dome or pit.
-          const falloff = 0.5 * (1 + Math.cos((Math.PI * distance) / radiusPixels));
+          const falloff =
+            0.5 * (1 + Math.cos((Math.PI * distance) / radiusPixels));
           const stroke = delta * falloff;
 
           const index = py * size + px;

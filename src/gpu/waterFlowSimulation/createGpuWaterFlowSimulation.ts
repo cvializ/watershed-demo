@@ -3,12 +3,12 @@ import type { Variable } from "three/addons/misc/GPUComputationRenderer.js";
 import * as THREE from "three";
 import { GPUComputationRenderer } from "three/addons/misc/GPUComputationRenderer.js";
 
+import type { GpuClouds } from "@/gpu/waterFlowSimulation/variables/createGpuClouds";
 import type { OrganicDeposit } from "@/gpu/waterFlowSimulation/variables/createGpuTerrainQuality";
-import type { TerrainHeightEditor } from "@/gpu/waterFlowSimulation/variables/createTerrainHeightEditing";
 import type { WaterHeightUniforms } from "@/gpu/waterFlowSimulation/variables/createGpuWaterHeight";
 import type { PollutantSpeciesId } from "@/gpu/waterFlowSimulation/variables/createGpuWaterQuality";
+import type { TerrainHeightEditor } from "@/gpu/waterFlowSimulation/variables/createTerrainHeightEditing";
 
-import type { GpuClouds } from "@/gpu/waterFlowSimulation/variables/createGpuClouds";
 import { createTestingTexture } from "@/gpu/testingSimulation/createTestingTexture";
 import { createGpuClouds } from "@/gpu/waterFlowSimulation/variables/createGpuClouds";
 import { createGpuSedimentFlow } from "@/gpu/waterFlowSimulation/variables/createGpuSedimentFlow";
@@ -283,12 +283,16 @@ export const createGpuWaterFlowSimulation = (
   const gpuCompute = new GPUComputationRenderer(width, width, renderer);
 
   // Create variables with saved textures if provided (for save/load recreation)
-  const { cloudVariable, updateClouds, getCloudTexture, getClouds: getCloudsSystem } =
-    createGpuClouds(
-      gpuCompute,
-      width,
-      savedTextures && savedTextures.cloudsTexture, // Pass saved clouds texture
-    );
+  const {
+    cloudVariable,
+    updateClouds,
+    getCloudTexture,
+    getClouds: getCloudsSystem,
+  } = createGpuClouds(
+    gpuCompute,
+    width,
+    savedTextures && savedTextures.cloudsTexture, // Pass saved clouds texture
+  );
 
   const { waterSourcesVariable, initWaterSources, addWater, clearWater } =
     createGpuWaterSources(gpuCompute, width, heightMapTexture, terrainSize);

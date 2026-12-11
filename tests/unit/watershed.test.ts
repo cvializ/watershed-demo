@@ -579,8 +579,12 @@ test.describe("traceWatershedFromPoints", () => {
     const mask = traceWatershedFromPoints(network, gridDim, pourPoints);
     const singlePoint = traceWatershed(network, gridDim, centre);
 
-    expect(grid(mask).reduce((total, value) => total + value, 0)).toBeGreaterThan(3000);
-    expect(grid(mask).reduce((total, value) => total + value, 0)).toBeGreaterThan(
+    expect(
+      grid(mask).reduce((total, value) => total + value, 0),
+    ).toBeGreaterThan(3000);
+    expect(
+      grid(mask).reduce((total, value) => total + value, 0),
+    ).toBeGreaterThan(
       grid(singlePoint).reduce((total, value) => total + value, 0),
     );
     expect(isContiguous(mask, gridDim, centre)).toBe(true);
@@ -635,12 +639,7 @@ test.describe("traceWatershedDistanceFromPoints", () => {
     const network = createDrainageNetwork(plateauWithPits, 5);
     const reused = new Float32Array(25).fill(7);
 
-    const distance = traceWatershedDistanceFromPoints(
-      network,
-      5,
-      [12],
-      reused,
-    );
+    const distance = traceWatershedDistanceFromPoints(network, 5, [12], reused);
 
     expect(distance).toBe(reused);
     expect(Array.from(distance)).toEqual(
@@ -658,9 +657,7 @@ test.describe("traceWatershedDistanceFromPoints", () => {
     // further up the landscape than the first few cells, so some cells sit
     // over twenty flow-path hops from the poured point and fade that much.
     const pour = 60 * gridDim + 40;
-    const distance = traceWatershedDistanceFromPoints(network, gridDim, [
-      pour,
-    ]);
+    const distance = traceWatershedDistanceFromPoints(network, gridDim, [pour]);
 
     expect(distance[pour]).toBe(0);
 

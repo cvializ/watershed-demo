@@ -1,6 +1,7 @@
 import type { GameWorldContext } from "@/context";
-import { getGameResources } from "@/resources";
 import type { SurfaceMaterialTexture } from "@/scene/resources/textures/surfaceMaterial";
+
+import { getGameResources } from "@/resources";
 
 /**
  * Holder for the surface material manager that owns the terrain painting texture.
@@ -20,4 +21,5 @@ export const setSurfaceMaterialTexture = (
 
 export const getSurfaceMaterialTexture = (
   world: GameWorldContext,
-): SurfaceMaterialTexture | null => getGameResources(world).surfaceMaterialTexture;
+): SurfaceMaterialTexture | null =>
+  getGameResources(world).surfaceMaterialTexture;

@@ -97,8 +97,7 @@ export const clampToRange = (
 export const clampViewpointPitch = (
   pitchRadians: number,
   maxPitchRadians: number,
-): number =>
-  clampToRange(pitchRadians, -maxPitchRadians, maxPitchRadians);
+): number => clampToRange(pitchRadians, -maxPitchRadians, maxPitchRadians);
 
 /**
  * Keep a first-person viewpoint's eye at or above a floor height (the terrain

@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { createWorld } from "bitecs";
+import * as THREE from "three";
 
 import { createGameWorldContext } from "@/context";
 import { MeshEnum, setMesh } from "@/scene/resources/mesh";

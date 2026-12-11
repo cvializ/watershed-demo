@@ -2,8 +2,8 @@ import type { SceneSystem } from "@/scene/types";
 
 import { MeshRef, Position } from "@/components/components";
 import { resolveEntityMesh } from "@/scene/resources/meshInstances";
-import { getQuery } from "@/utils/queryCache";
 import { logger } from "@/utils/logger";
+import { getQuery } from "@/utils/queryCache";
 
 const POSITION_MESH_TERMS = [Position, MeshRef];
 

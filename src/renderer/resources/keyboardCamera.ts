@@ -1,13 +1,12 @@
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-import * as THREE from "three";
 import { hasComponent } from "bitecs";
+import * as THREE from "three";
 
 import type { GameWorldContext } from "@/context";
-import { Orientation, Position } from "@/components/components";
-import { resolveActiveViewpointCamera } from "@/renderer/camera/viewpoint";
 import type { ZoomableCamera } from "@/renderer/camera/cameraMotion";
 
+import { Orientation, Position } from "@/components/components";
 import {
   applySprintMultiplier,
   applyZoomFactor,
@@ -26,6 +25,7 @@ import {
   sumIntents,
   transformPanDirection,
 } from "@/renderer/camera/cameraMotion";
+import { resolveActiveViewpointCamera } from "@/renderer/camera/viewpoint";
 import { getTerrainHeightAt } from "@/scene/resources/meshes/terrainHeightSampler";
 import { logger } from "@/utils/logger";
 

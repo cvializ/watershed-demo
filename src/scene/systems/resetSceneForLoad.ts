@@ -20,7 +20,11 @@ import {
 } from "@/scene/resources/viewpoint";
 import { cameraLookInitSystem } from "@/scene/systems/init/cameraLook";
 import { hiddenInitSystem } from "@/scene/systems/init/hidden";
-import { detachMeshRef, detachObjectRef, initRenderables } from "@/scene/systems/init/renderable";
+import {
+  detachMeshRef,
+  detachObjectRef,
+  initRenderables,
+} from "@/scene/systems/init/renderable";
 import { viewpointCameraInitSystem } from "@/scene/systems/init/viewpointCamera";
 import { logger } from "@/utils/logger";
 

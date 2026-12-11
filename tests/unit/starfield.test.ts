@@ -1,15 +1,17 @@
 import { test, expect } from "@playwright/test";
-import * as THREE from "three";
-
 import { createWorld, hasComponent } from "bitecs";
-import { createGameWorldContext } from "src/context";
 import { Position } from "src/components/components";
-import { createStarfieldResource, getStarfieldResource } from "src/scene/resources/meshes/starfield";
-import { createStarfield } from "src/world/factories/starfield";
+import { createGameWorldContext } from "src/context";
+import { MeshEnum } from "src/scene/resources/mesh";
+import {
+  createStarfieldResource,
+  getStarfieldResource,
+} from "src/scene/resources/meshes/starfield";
+import { getObject, setObject } from "src/scene/resources/objectCache";
 import { starfieldSystem } from "src/scene/systems/starfield";
 import { computeStarfieldOpacity } from "src/scene/systems/starfield";
-import { MeshEnum } from "src/scene/resources/mesh";
-import { getObject, setObject } from "src/scene/resources/objectCache";
+import { createStarfield } from "src/world/factories/starfield";
+import * as THREE from "three";
 
 test.describe("computeStarfieldOpacity", () => {
   test("returns 0 when the sun is well above the horizon (sunHeight = 10)", () => {
@@ -49,7 +51,10 @@ test.describe("createStarfieldResource", () => {
 
   test("creates a point cloud with 20000 vertices", () => {
     const resource = createStarfieldResource();
-    const starPoints = resource.children[0] as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+    const starPoints = resource.children[0] as THREE.Points<
+      THREE.BufferGeometry,
+      THREE.PointsMaterial
+    >;
     const geometry = starPoints.geometry as THREE.BufferGeometry;
     const positions = geometry.getAttribute("position");
     expect(positions.count).toBe(20000);
@@ -57,7 +62,10 @@ test.describe("createStarfieldResource", () => {
 
   test("positions stars on a sphere of radius 75", () => {
     const resource = createStarfieldResource();
-    const starPoints = resource.children[0] as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+    const starPoints = resource.children[0] as THREE.Points<
+      THREE.BufferGeometry,
+      THREE.PointsMaterial
+    >;
     const geometry = starPoints.geometry as THREE.BufferGeometry;
     const positions = geometry.getAttribute("position");
     let worstRadiusError = 0;
@@ -75,7 +83,10 @@ test.describe("createStarfieldResource", () => {
 
   test("creates streak lines with 20000 segments", () => {
     const resource = createStarfieldResource();
-    const streakLines = resource.children[1] as THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+    const streakLines = resource.children[1] as THREE.LineSegments<
+      THREE.BufferGeometry,
+      THREE.LineBasicMaterial
+    >;
     const geometry = streakLines.geometry as THREE.BufferGeometry;
     const positions = geometry.getAttribute("position");
     // 20000 stars × 2 vertices per segment = 40000 vertices
@@ -92,7 +103,10 @@ test.describe("starfieldSystem", () => {
     createStarfield(world);
     starfieldSystem(world, undefined as unknown as THREE.Scene, 0);
     const resource = getStarfieldResource();
-    const starPoints = resource.children[0] as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+    const starPoints = resource.children[0] as THREE.Points<
+      THREE.BufferGeometry,
+      THREE.PointsMaterial
+    >;
     expect((starPoints.material as THREE.PointsMaterial).opacity).toBe(1);
   });
 
@@ -104,7 +118,10 @@ test.describe("starfieldSystem", () => {
     createStarfield(world);
     starfieldSystem(world, undefined as unknown as THREE.Scene, 0);
     const resource = getStarfieldResource();
-    const starPoints = resource.children[0] as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+    const starPoints = resource.children[0] as THREE.Points<
+      THREE.BufferGeometry,
+      THREE.PointsMaterial
+    >;
     expect((starPoints.material as THREE.PointsMaterial).opacity).toBe(0);
   });
 
@@ -116,7 +133,10 @@ test.describe("starfieldSystem", () => {
     createStarfield(world);
     starfieldSystem(world, undefined as unknown as THREE.Scene, 0);
     const resource = getStarfieldResource();
-    const starPoints = resource.children[0] as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+    const starPoints = resource.children[0] as THREE.Points<
+      THREE.BufferGeometry,
+      THREE.PointsMaterial
+    >;
     expect((starPoints.material as THREE.PointsMaterial).opacity).toBe(0.5);
   });
 
