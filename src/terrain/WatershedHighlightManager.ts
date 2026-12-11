@@ -1,5 +1,8 @@
 import * as THREE from "three";
 
+import type { GameWorldContext } from "@/context";
+import { getGameResources } from "@/resources";
+
 import {
   createWatershedArrowOverlay,
   createWatershedOverlay,
@@ -82,8 +85,6 @@ export type WatershedHighlightManager = {
   isHighlighting: () => boolean;
 };
 
-let _watershedHighlightManager: WatershedHighlightManager | null = null;
-
 /** True when two height grids hold exactly the same values. */
 const sameHeights = (first: Float32Array, second: Float32Array): boolean => {
   if (first.length !== second.length) {
@@ -98,10 +99,12 @@ const sameHeights = (first: Float32Array, second: Float32Array): boolean => {
 };
 
 /**
- * Get the global watershed highlight manager, or `null` before it is created.
+ * Get the world's watershed highlight manager, or `null` before it is created.
  */
-export const getWatershedHighlightManager =
-  (): WatershedHighlightManager | null => _watershedHighlightManager;
+export const getWatershedHighlightManager = (
+  world: GameWorldContext,
+): WatershedHighlightManager | null =>
+  getGameResources(world).watershedHighlightManager;
 
 /**
  * Pointer position in client pixels, tracked by a single global `mousemove`
@@ -124,12 +127,14 @@ if (typeof window !== "undefined") {
 }
 
 /**
- * Get the manager, or create one (idempotent).
+ * Get the world's manager, or create one (idempotent).
  */
-export const createWatershedHighlightManager =
-  (): WatershedHighlightManager => {
-    if (_watershedHighlightManager) {
-      return _watershedHighlightManager;
+export const createWatershedHighlightManager = (
+  world: GameWorldContext,
+): WatershedHighlightManager => {
+    const resources = getGameResources(world);
+    if (resources.watershedHighlightManager) {
+      return resources.watershedHighlightManager;
     }
 
     const raycaster = new THREE.Raycaster();
@@ -354,12 +359,12 @@ export const createWatershedHighlightManager =
       isHighlighting: (): boolean => overlay !== null && overlay.visible,
     };
 
-    // Store the instance so `getWatershedHighlightManager()` returns this
-    // manager on later frames. Without this assignment the factory builds a
-    // fresh manager every frame, and the switched-off path operates on a
-    // manager whose overlay was never created, so the previous highlight
+    // Store the instance on the world so `getWatershedHighlightManager(world)`
+    // returns this manager on later frames. Without this assignment the factory
+    // builds a fresh manager every frame, and the switched-off path operates on
+    // a manager whose overlay was never created, so the previous highlight
     // lingers in the scene after the tool is turned off.
-    _watershedHighlightManager = manager;
+    resources.watershedHighlightManager = manager;
 
     return manager;
   };

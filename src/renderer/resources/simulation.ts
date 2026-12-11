@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import type { GameWorldContext } from "@/context";
 import { createCloudSphereSystem } from "@/gpu/waterFlowSimulation/createCloudSphereSystem";
 import {
   createGpuWaterFlowSimulation,
@@ -24,6 +25,7 @@ import { logger } from "@/utils/logger";
 const SIM_SIZE = 512;
 
 export const createSimulationResource = (
+  world: GameWorldContext,
   renderer: THREE.WebGLRenderer,
   savedTextures?: SavedSimulationTextures,
 ): {
@@ -71,7 +73,7 @@ export const createSimulationResource = (
   setTexture(TextureEnum.SurfaceMaterialMap, surfaceMaterialMap);
   // Publish the manager too: terrain readers and grazers need the material
   // lookups, not just the GPU texture.
-  setSurfaceMaterialTexture(surfaceMaterialTexture);
+  setSurfaceMaterialTexture(world, surfaceMaterialTexture);
 
   const waterSimulation = createGpuWaterFlowSimulation(
     SIM_SIZE,
@@ -116,7 +118,7 @@ export const createSimulationResource = (
   // Publish the ground's depositor alongside the terrain texture it shares the graph with: grazers declare organic
   // matter through this holder rather than reaching into the compute graph, and a load that recreates the simulation
   // republishes it bound to the new graph.
-  setOrganicMatterDepositor(waterSimulation.addOrganicDeposit);
+  setOrganicMatterDepositor(world, waterSimulation.addOrganicDeposit);
 
   // The landscape's memory of standing water, bound to the same texture the painting system owns
   // (its G and B channels are the wetness and dryness memories' homes) and the same graph the

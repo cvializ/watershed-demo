@@ -20,7 +20,7 @@ const world = createWorld(gameWorldContext);
 initSerializers(world);
 
 const scene = createSceneResource();
-const renderer = createRendererResource();
+const renderer = createRendererResource(world);
 
 sceneInitSystem(world, scene);
 rendererInitSystem(world, scene, renderer);

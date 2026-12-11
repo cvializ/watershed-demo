@@ -17,9 +17,9 @@ import { logger } from "@/utils/logger";
  * enabled.
  */
 export const watershedSystem: SceneSystem = (world, scene, _dt) => {
-  let manager = getWatershedHighlightManager();
+  let manager = getWatershedHighlightManager(world);
   if (!manager) {
-    manager = createWatershedHighlightManager();
+    manager = createWatershedHighlightManager(world);
   }
 
   // Nothing to do while the tool is off (also hides any lingering overlay).

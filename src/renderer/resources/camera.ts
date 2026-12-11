@@ -1,11 +1,17 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-let controls: OrbitControls | null = null;
+import type { GameWorldContext } from "@/context";
+import { getGameResources } from "@/resources";
 
-export const getControls = () => controls;
+export const getControls = (world: GameWorldContext): OrbitControls | null =>
+  getGameResources(world).controls;
 
-export const updateControls = (dt: number) => {
+export const updateControls = (
+  world: GameWorldContext,
+  dt: number,
+): void => {
+  const controls = getControls(world);
   if (!controls) {
     return;
   }
@@ -13,17 +19,20 @@ export const updateControls = (dt: number) => {
 };
 
 /**
- * Create OrbitControls resource and store it in the cache
+ * Create the OrbitControls resource for a world and store it on that world's
+ * resources. Idempotent: a second call hands back the controls already created.
  */
 export const createCameraControlsResource = (
+  world: GameWorldContext,
   camera: THREE.Camera,
   domElement: HTMLElement,
-) => {
-  if (controls) {
-    return controls;
+): OrbitControls => {
+  const resources = getGameResources(world);
+  if (resources.controls) {
+    return resources.controls;
   }
 
-  controls = new OrbitControls(camera, domElement);
+  const controls = new OrbitControls(camera, domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   // Keep the camera still by default; keyboard/mouse input owns the view.
@@ -44,15 +53,19 @@ export const createCameraControlsResource = (
   // Disable right-click rotation to allow terrain painting
   controls.enableRotate = false;
 
+  resources.controls = controls;
+
   return controls;
 };
 
-export const disposeCameraControls = () => {
+export const disposeCameraControls = (world: GameWorldContext): void => {
+  const resources = getGameResources(world);
+  const controls = resources.controls;
   if (!controls) {
     return;
   }
 
   controls.disconnect();
   controls.dispose();
-  controls = null;
+  resources.controls = null;
 };

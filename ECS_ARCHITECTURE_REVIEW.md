@@ -10,6 +10,48 @@ The main weaknesses are: (1) a chunk of mutable simulation state lives **outside
 
 ---
 
+## Remediation status
+
+All twenty items were addressed in the checklist's phases 0–13, with a few
+partial/deferred notes. Status per item:
+
+| Item | Topic | Status |
+| ---- | ----- | ------ |
+| 1 | Animal behaviour outside the ECS | Fixed — moved to an `AnimalBehaviour` component (Phase 3.1). |
+| 2 | Per-frame debug query/logging in `visualizationSystem` | Fixed (Phase 1.1). |
+| 3 | Per-entity resource caches never cleaned | Fixed — removal observers + reset hook (Phase 4.1–4.3). |
+| 4 | `materialSystem` reassigns materials every frame | Fixed — assign only on change (Phase 1.2). |
+| 5 | Query hash rebuilt every frame | Fixed — `getQuery`/`registerQuery` cache (Phase 5.1). |
+| 6 | Shared singleton meshes toggled per entity | Fixed — reference/ownership guard + `resolveEntityMesh` in `hidden` (Phase 6.1). |
+| 7 | Service-locator globals | Fixed for the ten named resources — they hang on the world (Phase 10.1). **Deferred:** the keyboard-camera controller is still a module singleton holding the world/controls it was built with. |
+| 8 | Per-frame allocations in Three.js systems | Fixed (Phase 2.1–2.2). |
+| 9 | `pickEntityAt` recursive raycast per entity | Fixed — one raycast pass + reverse lookup (Phase 7.1). |
+| 10 | Heavy per-animal texture sampling | Partial — precomputed direction tables (Phase 13.4); the cached grass mask is deferred (no profiling evidence). |
+| 11 | O(n) base64 conversion | Fixed — chunked conversion in `src/utils/base64.ts` (Phase 8.1). |
+| 12 | `simulationSystem` god-function | Fixed — split into `terrainGeometrySystem` / `uniformSyncSystem` / `cloudSystem` (Phase 11.1). |
+| 13 | `function` declarations remain | Fixed — arrow consts throughout (Phase 9.1). |
+| 14 | `console.log`/`Date.now()` in a game-time system | Fixed (Phase 1.3). |
+| 15 | `new Error("OH NO")` | Fixed — graceful skip + `logger.warn` (Phase 1.1). |
+| 16 | `fpsSystem` module-level counters | Fixed — moved onto the world context (Phase 1.4). |
+| 17 | Redundant selection state | Fixed — `Selected` tag is the single source of truth (Phase 13.1). |
+| 18 | String→enum casts | Fixed — enum-typed component stores (Phase 12.1). |
+| 19 | `Name` on every entity for debug | Fixed — `Name` only on persistent labels; inspector derives a fallback (Phase 13.2). |
+| 20 | Fragile component filter in serialization | Fixed — `Object.values(Components)` directly (Phase 13.3). |
+
+**Deferred / exceptions:**
+
+- Item 7: the keyboard-camera controller remains a module-level singleton; it
+  holds the world and OrbitControls it was created with, so a load that rebuilds
+  the camera would need a dispose before it is recreated. The review scoped item
+  7 to the ten named resources, so this was left for a separate change.
+- Item 10: the coarser cached-grass-mask variant is deferred; `getMaterialAtPosition`
+  is a CPU `Float32Array` lookup with no GPU readback, and no profiling shows it matters.
+- `console.log` remains only in `src/utils/debugUtils.ts`, a deliberate, unused
+  browser-console image renderer whose CSS-styled image output the pino `logger`
+  cannot express. No `console.log` remains in any system or application module.
+
+---
+
 ## High impact
 
 ### 1. Animal behaviour state lives outside the ECS

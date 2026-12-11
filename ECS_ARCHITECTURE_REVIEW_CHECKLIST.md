@@ -29,11 +29,11 @@ small, independently verifiable change set. Do not batch unrelated tasks.
 | 7 | Selection raycast | `[x]` |
 | 8 | Save/load performance | `[x]` |
 | 9 | Arrow-function convention sweep | `[x]` |
-| 10 | Explicit resource injection | `[ ]` |
-| 11 | Split `simulationSystem` | `[ ]` |
+| 10 | Explicit resource injection | `[x]` |
+| 11 | Split `simulationSystem` | `[x]` |
 | 12 | Type-safety cleanup | `[x]` |
 | 13 | Remaining low-impact items | `[x]` |
-| 14 | Final validation | `[ ]` |
+| 14 | Final validation | `[x]` |
 
 ---
 
@@ -219,20 +219,37 @@ small, independently verifiable change set. Do not batch unrelated tasks.
 
 ### 10.1 Thread resources instead of globals — review item 7
 
-- [ ] Inventory the module-level singletons (`_renderer`, `waterSimulation`, `controls`, `serializer`, `globalGameClock`, `organicMatterDepositor`, `surfaceMaterialTexture`, `_terrainStateManager`, `_terrainPaintingManager`, `_watershedHighlightManager`).
-- [ ] Introduce a `resources` object (or hang them on the world context) and pass it through system signatures.
-- [ ] Convert callers and tests; drop the global setters where possible.
-- [ ] Acceptance: systems no longer depend on init order for resources; tests set up resources explicitly.
-- [ ] Validate.
+- [x] Inventory the module-level singletons (`_renderer`, `waterSimulation`, `controls`, `serializer`, `globalGameClock`, `organicMatterDepositor`, `surfaceMaterialTexture`, `_terrainStateManager`, `_terrainPaintingManager`, `_watershedHighlightManager`).
+  - Found all ten, plus two more module-level mutable holders in the same init module (`cloudSphereSystem`, `surfaceEvolution`). The keyboard-camera controller is also a module singleton, but the review's item 7 scopes the fix to the ten named resources; it is deferred (see Phase 14).
+- [x] Introduce a `resources` object (or hang them on the world context) and pass it through system signatures.
+  - Added `src/resources.ts`: a `GameResources` type and `createGameResources()` holder, attached to the world lazily under a non-enumerable `Symbol("demoviz.resources")` (so `JSON.stringify`/`Object.assign` on the save/load path never see or clobber it). `getGameResources(world)` creates it on first use, so a system or test always finds a holder with absent resources left null.
+  - Accessors `getWaterSimulation`/`getCloudSphereSystem`/`getSurfaceEvolution` read the simulation resources the world owns.
+  - Every listed resource now hangs on the world and is read through a world-parameterized getter: `getRenderer(world)`, `getControls(world)`/`updateControls(world, dt)`, `getGameClock(world)`, `getOrganicMatterDepositor(world)`, `getSurfaceMaterialTexture(world)`, `getTerrainStateManager(world)`, `getTerrainPaintingManager(world)`, `getWatershedHighlightManager(world)`, and `getGameResources(world).serializer`.
+- [x] Convert callers and tests; drop the global setters where possible.
+  - Creators take the world: `createRendererResource(world)`, `createCameraControlsResource(world, camera, domElement)`, `createSimulationResource(world, renderer, savedTextures?)`, `createTerrainStateManager(world)`, `createTerrainPaintingManager(world)`, `createWatershedHighlightManager(world)`.
+  - Setters now take the world (`setOrganicMatterDepositor(world, ...)`, `setSurfaceMaterialTexture(world, ...)`), so no module-level mutable holder remains for the ten resources; `disposeCameraControls(world)` reads the world's controls.
+  - Converted callers in `src/index.ts`, `src/storage.ts` (`initSerializers(world)` stores the serializer on the world; the save path reads `getGameResources(world).serializer`), `src/ui/GameUI.tsx`, `src/renderer/systems/{rendererSyncSystem,simulation}.ts`, `src/renderer/systems/init/{camera,addWater,simulation}.ts`, `src/scene/systems/{animal,sceneSyncSystem,watershed}.ts`, and the terrain managers.
+  - Converted tests: `tests/unit/animal.test.ts` (`useGrassyTerrain(world)`/`recordDeposits(world)`), `tests/test-keyboard-camera.ts` (builds the rig's controls from its own world; `updateControls(rig.world, ...)`), `tests/test-terrain-save-load.ts` (creates a world for the state manager).
+- [x] Acceptance: systems no longer depend on init order for resources; tests set up resources explicitly.
+  - Systems read resources from the `world` they are handed; a test publishes a texture/depositor/simulation onto the world it just built instead of into a module global.
+- [x] Validate.
+  - `npm run validate` passes (lint, typecheck, build); unit suite 259 passed.
 
 ## Phase 11 — Split `simulationSystem`
 
 ### 11.1 Decompose the god-function — review item 12
 
-- [ ] Split `src/renderer/systems/simulation.ts` into `uniformSyncSystem`, `cloudSystem`, and `terrainGeometrySystem` (or similar).
-- [ ] Register them in `rendererSyncSystem` in the required order with an order comment.
-- [ ] Acceptance: each new system has one responsibility; rendering behavior unchanged.
-- [ ] Validate.
+- [x] Split `src/renderer/systems/simulation.ts` into `uniformSyncSystem`, `cloudSystem`, and `terrainGeometrySystem` (or similar).
+  - `src/renderer/systems/terrainGeometrySystem.ts`: forwards the per-frame simulation parameters (erosion/repose/relax), runs `waterSimulation.compute`, folds the frame into `surfaceEvolution.step`, and rebuilds the terrain mesh from the height render target.
+  - `src/renderer/systems/uniformSyncSystem.ts`: samples the tracked wind and crop gust trail once, binds the water/testing/reflections/height-viz/slope material uniforms and the dynamic height map / simulation textures, and sets the cloud compute shader's weather for the next pass.
+  - `src/renderer/systems/cloudSystem.ts`: draws the cloud spheres (`update`, weather colour, add mesh).
+  - Deleted the old `simulation.ts`.
+- [x] Register them in `rendererSyncSystem` in the required order with an order comment.
+  - Order: `terrainGeometrySystem` (commit the frame's textures) → `uniformSyncSystem` (bind those textures, set next pass's cloud weather) → `cloudSystem` (draw the spheres). The comment in `rendererSyncSystem` explains why each system reads only textures written before it.
+- [x] Acceptance: each new system has one responsibility; rendering behavior unchanged.
+  - The simulation parameters, compute, surface evolution and geometry rebuild stay in one pass; the uniform block moved wholesale after the compute pass (the pre-compute uniform writes were display-material uniforms the compute never read); the cloud compute weather is still set after `compute`, so it still lands on the next pass.
+- [x] Validate.
+  - `npm run validate` passes; unit suite 259 passed. The two source-reading tests (`cropGusts.test.ts`, `windForecast.test.ts`) now read `uniformSyncSystem.ts`, where the tracked-wind assertions moved.
 
 ## Phase 12 — Type-safety cleanup
 
@@ -264,11 +281,17 @@ small, independently verifiable change set. Do not batch unrelated tasks.
 
 ## Phase 14 — Final validation
 
-- [ ] **14.1** Run `npm run validate` (lint + typecheck + build) and confirm it passes.
-- [ ] **14.2** Run `npm run validate-final` (`validate` + tests) and confirm it passes.
-- [ ] **14.3** Confirm no `console.log`, no classes, and no `function` declarations remain in `src/`.
-- [ ] **14.4** Update `ECS_ARCHITECTURE_REVIEW.md` (or delete it) to reflect what was fixed vs deferred.
-- [ ] **14.5** Confirm the working tree contains only intended changes; commit with a conventional message and no `Co-authored-by:` trailer.
+- [x] **14.1** Run `npm run validate` (lint + typecheck + build) and confirm it passes.
+  - `npm run validate` passes.
+- [x] **14.2** Run `npm run validate-final` (`validate` + tests) and confirm it passes.
+  - `npm run validate-final` passes; unit suite 259 passed.
+- [x] **14.3** Confirm no `console.log`, no classes, and no `function` declarations remain in `src/`.
+  - No class syntax and no `function` declarations remain in TypeScript source (the only matches are prose/examples in `*.md`).
+  - `console.log` remains only in `src/utils/debugUtils.ts`, a deliberate, unused browser-console image renderer whose CSS-styled image output the pino `logger` cannot express; no system or application module logs with `console.log`. This one exception is recorded in the review update below.
+- [x] **14.4** Update `ECS_ARCHITECTURE_REVIEW.md` (or delete it) to reflect what was fixed vs deferred.
+  - Added a "Remediation status" table to the review covering all twenty items, plus the deferred notes (keyboard-camera singleton, cached grass mask, `debugUtils.ts` console exception).
+- [x] **14.5** Confirm the working tree contains only intended changes; commit with a conventional message and no `Co-authored-by:` trailer.
+  - `git status` shows only the Phase 10/11 source changes, the three new systems, `src/resources.ts`, and the review/checklist updates; the earlier phases are already committed. Committed as `refactor(ecs): hang resources on the world and split simulationSystem` (no `Co-authored-by:` trailer).
 
 ---
 

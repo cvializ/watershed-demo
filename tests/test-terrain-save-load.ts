@@ -1,5 +1,7 @@
 import * as THREE from "three";
+import { createWorld } from "bitecs";
 
+import { createGameWorldContext } from "@/context";
 import { MeshEnum, setMesh } from "@/scene/resources/mesh";
 import {
   createTerrainStateManager,
@@ -97,6 +99,7 @@ const createFixture = (): {
   mesh: THREE.Mesh;
 } => {
   const geometry = new THREE.PlaneGeometry(20, 20, 8, 8);
+  const world = createWorld(createGameWorldContext());
   const terrainMesh = new THREE.Mesh(
     geometry,
     new THREE.MeshBasicMaterial({ color: 0x3b82f6 }),
@@ -114,7 +117,7 @@ const createFixture = (): {
   setMesh(MeshEnum.Terrain, terrainMesh);
   setMesh(MeshEnum.TerrainWireframeOverlay, wireframeOverlay);
 
-  const manager = createTerrainStateManager();
+  const manager = createTerrainStateManager(world);
   manager.clearUndoStack();
   return { manager, mesh: terrainMesh };
 };

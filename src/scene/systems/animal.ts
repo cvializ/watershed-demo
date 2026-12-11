@@ -7,6 +7,7 @@ import {
   Position,
   Velocity,
 } from "@/components/components";
+import type { GameWorldContext } from "@/context";
 import { ANIMAL_RADIUS } from "@/scene/resources/meshes/animal";
 import { getTerrainHeightAt } from "@/scene/resources/meshes/terrainHeightSampler";
 import { getOrganicMatterDepositor } from "@/scene/resources/organicMatterDeposition";
@@ -54,8 +55,11 @@ const DEPOSIT_AMOUNT_PER_PASS = 0.08;
  * `createGpuTerrainQuality.addOrganicDeposit`), which is why an animal declares every frame of its pat window instead
  * of registering an emitter once. Without a depositor there is nowhere to put the mass, so nothing happens.
  */
-const dropOrganicMatter = (deposit: OrganicDeposit): void => {
-  const depositOrganicMatter = getOrganicMatterDepositor();
+const dropOrganicMatter = (
+  world: GameWorldContext,
+  deposit: OrganicDeposit,
+): void => {
+  const depositOrganicMatter = getOrganicMatterDepositor(world);
   if (depositOrganicMatter) {
     depositOrganicMatter(deposit);
   }
@@ -83,7 +87,7 @@ export const animalSystem: SceneSystem = (world, _scene, dt): void => {
   }
 
   // Grazing reads and paints the terrain texture owned by the water simulation
-  const surfaceMaterialTexture = getSurfaceMaterialTexture();
+  const surfaceMaterialTexture = getSurfaceMaterialTexture(world);
   if (!surfaceMaterialTexture) {
     return;
   }
@@ -296,7 +300,7 @@ export const animalSystem: SceneSystem = (world, _scene, dt): void => {
 
     if (depositWindowSeconds > 0) {
       depositWindowSeconds -= dt;
-      dropOrganicMatter({
+      dropOrganicMatter(world, {
         // Terrain-local coordinates, exactly as the grazing above reads them: world space shifted by half the terrain
         // size, which is also how water and pollutant sources are placed.
         x: textureX,

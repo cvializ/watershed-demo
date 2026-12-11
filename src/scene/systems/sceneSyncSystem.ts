@@ -24,7 +24,7 @@ export const sceneSyncSystem: SceneSystem = (world, scene, dt): void => {
   watershedSystem(world, scene, dt);
 
   // Update terrain painting system with React UI state
-  const terrainPaintingManager = getTerrainPaintingManager();
+  const terrainPaintingManager = getTerrainPaintingManager(world);
   if (terrainPaintingManager) {
     terrainPaintingManager.updateFromUI({
       enabled: world.terrainPaintingEnabled,

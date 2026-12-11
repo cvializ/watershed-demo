@@ -7,7 +7,6 @@ import { Orientation, Position } from "@/components/components";
 import { createGameWorldContext, type GameWorldContext } from "@/context";
 import {
   createCameraControlsResource,
-  disposeCameraControls,
   updateControls,
 } from "@/renderer/resources/camera";
 import {
@@ -113,10 +112,10 @@ const round = (value: number): number => Math.round(value * 1000) / 1000;
  * the floor" clamp is a no-op.
  */
 const createRig = (): CameraRig => {
-  // Both resources are module singletons whose factories ignore a second call, so tear down whatever the previous
-  // scenario left behind before building a fresh pair.
+  // The keyboard controller is a module singleton whose factory ignores a second call, so tear down whatever the
+  // previous scenario left behind before building a fresh pair. The orbit controls live on the world, so a freshly
+  // created world starts with none.
   disposeKeyboardCamera();
-  disposeCameraControls();
 
   const camera = new THREE.OrthographicCamera(-50, 50, 50, -50, 0.1, 4000);
   camera.position.set(15, 12, 15); // the context's default overhead position
@@ -126,6 +125,7 @@ const createRig = (): CameraRig => {
 
   const world = createWorld(createGameWorldContext());
   const controls = createCameraControlsResource(
+    world,
     camera,
     document.createElement("canvas"),
   );
@@ -134,11 +134,11 @@ const createRig = (): CameraRig => {
   return { camera, controls, controller, world };
 };
 
-/** Run `frames` control frames, feeding the two calls the frame loop runs every frame. The rig is threaded through for symmetry with the other helpers; the controller updates read module singletons, so it is not needed here. */
-const runFrames = (_rig: CameraRig, frames: number): void => {
+/** Run `frames` control frames, feeding the two calls the frame loop runs every frame. The controller updates read module singletons, so only the rig's world is needed here. */
+const runFrames = (rig: CameraRig, frames: number): void => {
   for (let frame = 0; frame < frames; frame += 1) {
     updateKeyboardCamera(FRAME_SECONDS);
-    updateControls(FRAME_SECONDS);
+    updateControls(rig.world, FRAME_SECONDS);
   }
 };
 

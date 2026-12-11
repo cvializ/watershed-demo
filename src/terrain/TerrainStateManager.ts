@@ -1,9 +1,12 @@
+import type { GameWorldContext } from "@/context";
+
 import {
   cloneTerrainGeometryState,
   restoreTerrainGeometryState,
   saveTerrainGeometryState,
   type TerrainGeometryState,
 } from "@/scene/resources/meshes/terrainGeometryState";
+import { getGameResources } from "@/resources";
 import { logger } from "@/utils/logger";
 
 /**
@@ -36,27 +39,33 @@ export interface TerrainStateManager {
   getCurrentState: () => TerrainGeometryState | null;
 }
 
-let _terrainStateManager: TerrainStateManager | null = null;
-let undoStack: TerrainGeometryState[] = [];
 const MAX_UNDO_STACK_SIZE = 20;
-let checkpoint: TerrainGeometryState | null = null;
 
 /**
- * Get the global terrain state manager instance.
+ * Get the world's terrain state manager, or null before it is created.
  */
-export const getTerrainStateManager = (): TerrainStateManager | null => {
-  return _terrainStateManager;
-};
+export const getTerrainStateManager = (
+  world: GameWorldContext,
+): TerrainStateManager | null => getGameResources(world).terrainStateManager;
 
 /**
- * Create and initialize the global terrain state manager.
+ * Create and initialize the world's terrain state manager. Idempotent: a
+ * second call hands back the manager already created for that world.
  */
-export const createTerrainStateManager = (): TerrainStateManager => {
-  if (_terrainStateManager) {
-    return _terrainStateManager;
+export const createTerrainStateManager = (
+  world: GameWorldContext,
+): TerrainStateManager => {
+  const resources = getGameResources(world);
+  if (resources.terrainStateManager) {
+    return resources.terrainStateManager;
   }
 
-  _terrainStateManager = {
+  // The undo stack and checkpoint belong to this manager, so they no longer
+  // outlive the world they describe.
+  let undoStack: TerrainGeometryState[] = [];
+  let checkpoint: TerrainGeometryState | null = null;
+
+  const manager: TerrainStateManager = {
     save: (): boolean => {
       const state = saveTerrainGeometryState();
 
@@ -137,5 +146,7 @@ export const createTerrainStateManager = (): TerrainStateManager => {
     },
   };
 
-  return _terrainStateManager;
+  resources.terrainStateManager = manager;
+
+  return manager;
 };

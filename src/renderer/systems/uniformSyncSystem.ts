@@ -1,17 +1,11 @@
 import type { ShaderMaterial } from "three";
 
-import * as THREE from "three";
-
 import type { RendererSystem } from "@/renderer/types";
 
 import { cropGustTracker } from "@/renderer/resources/cropGusts";
 import { getGameClock } from "@/renderer/resources/loop";
 import { trackWind } from "@/renderer/resources/wind";
-import {
-  cloudSphereSystem,
-  surfaceEvolution,
-  waterSimulation,
-} from "@/renderer/systems/init/simulation";
+import { getWaterSimulation } from "@/resources";
 import {
   getMaterial,
   MaterialEnum,
@@ -19,35 +13,41 @@ import {
   type TestingVisualizationUniforms,
   type WaterVisualizationUniforms,
 } from "@/scene/resources/material";
-import { getMesh, MeshEnum } from "@/scene/resources/mesh";
 import { getTexture, setTexture, TextureEnum } from "@/scene/resources/texture";
-import { updateTerrainGeometryFromRenderTarget } from "@/scene/systems/updateTerrainGeometry";
 import { logger } from "@/utils/logger";
 import { getUniforms } from "@/utils/uniformUtils";
 
-export const simulationSystem: RendererSystem = (
+/**
+ * Push the frame's world state into the visualization materials' uniforms.
+ *
+ * Runs after the terrain geometry pass: the water and reflections materials
+ * bind the dynamic height map and simulation textures the compute pass just
+ * committed, and the height/slope materials bind the same height map. It also
+ * sets the cloud compute shader's weather for the next pass, so the sky keeps
+ * easing toward the wind the weather pane set.
+ *
+ * The tracked wind is sampled once here: it drives both the crop gust trail
+ * bound on the water flow view and the wind the sky is drawn with, so the crop
+ * waves along the bearing the clouds travel instead of at an angle to it.
+ */
+export const uniformSyncSystem: RendererSystem = (
   world,
-  scene,
-  renderer,
-  dt,
+  _scene,
+  _renderer,
+  _dt,
 ) => {
   // Skip updates when game is paused
   if (world.isPaused) {
     return;
   }
 
+  const waterSimulation = getWaterSimulation(world);
   if (!waterSimulation) {
-    logger.warn("[simulation:skip] waterSimulation not initialized");
     return;
   }
 
-  const clock = getGameClock();
+  const clock = getGameClock(world);
   const gameTime = clock ? clock.getTime() : 0;
-
-  logger.debug(
-    { gameTime },
-    "[simulation:gameTime] Current game time from clock",
-  );
 
   const { showVelocity } = world;
 
@@ -126,42 +126,8 @@ export const simulationSystem: RendererSystem = (
     uniforms.uLightPosition.value.z = world.sunPosition.z;
   }
 
-  // Forward the erosion slider into the simulation's own API rather than writing a GPU uniform
-  // directly, so the shader's parameter names stay private to the simulation (plan A16)
-  waterSimulation.setSedimentErosionRate(world.erosionRate);
-
-  // Forward repose angle and relax rate for terrain relaxation behavior
-  waterSimulation.setTerrainReposeAngle(world.reposeAngle);
-  waterSimulation.setTerrainRelaxRate(world.relaxRate);
-
-  waterSimulation.compute(dt, gameTime);
-
-  // Fold the frame's standing water into the landscape's memory of it: a grassed texel that has
-  // stood wet for an in-game day turns into marsh, and a marsh that has stood dry for one turns
-  // back to grass (src/terrain/surfaceEvolution.ts). Runs after
-  // the compute pass so the sample reads the water this frame committed.
-  if (surfaceEvolution) {
-    surfaceEvolution.step(gameTime, world.sunSpeed);
-  }
-
   // Get dynamic height map (always needed for other materials)
   const dynamicHeightMap = waterSimulation.getDynamicHeightMapTexture();
-
-  // Update mesh geometry from GPU height map (wireframe follows contours)
-  // Access render target directly for reading
-  const heightMapVariable = waterSimulation.getHeightMapVariable();
-  const gpuCompute = waterSimulation.getGpuCompute();
-  if (gpuCompute) {
-    const heightRenderTarget =
-      gpuCompute.getCurrentRenderTarget(heightMapVariable);
-    // Re-apply the user-painted height field on top of the GPU heights every rebuild,
-    // so keyboard (H/J) bumps survive the per-frame overwrite from the render target.
-    updateTerrainGeometryFromRenderTarget(
-      heightRenderTarget,
-      renderer,
-      waterSimulation.getTerrainHeightEditor(),
-    );
-  }
 
   // Update water visualization with dynamic height map (modified by sediment) and all simulation textures
   if (usesWaterVisualization) {
@@ -229,48 +195,17 @@ export const simulationSystem: RendererSystem = (
     slopeMaterial.uniforms.uHeightMap.value = dynamicHeightMap;
   }
 
-  // Update cloud spheres if available
-  if (cloudSphereSystem) {
-    const camera = scene.children.find(
-      (c: THREE.Object3D) => (c as THREE.Camera).isCamera,
-    ) as THREE.Camera;
-    if (camera) {
-      cloudSphereSystem.update(camera, dt);
-
-      // Push weather color into the visualization shader
-      cloudSphereSystem.setWeather({
-        cloudColorR: world.cloudColorR,
-        cloudColorG: world.cloudColorG,
-        cloudColorB: world.cloudColorB,
-      });
-
-      // Add cloud sphere mesh to scene if not already added
-      const cloudMesh = getMesh(MeshEnum.CloudMesh);
-
-      // Check if mesh is already in scene by checking its parent
-      if (!cloudMesh.parent) {
-        logger.info("Adding volumetric clouds to scene");
-        cloudMesh.name = "volumetric-clouds";
-        scene.add(cloudMesh);
-      }
-    } else {
-      logger.warn("Camera not found for clouds");
-    }
-  }
-
   // Push weather parameters into the cloud compute shader: the wind the
   // forecast has reached, not the wind the sliders point at, so the sky eases
   // round to wherever the pane last aimed it over the interval the pane set.
-  if (waterSimulation) {
-    waterSimulation.getClouds().setWeather(
-      {
-        cloudWindX: wind.wind.x,
-        cloudWindY: wind.wind.y,
-        cloudSpeed: world.cloudSpeed,
-        cloudScale: world.cloudScale,
-        cloudDensity: world.cloudDensity,
-      },
-      gameTime,
-    );
-  }
+  waterSimulation.getClouds().setWeather(
+    {
+      cloudWindX: wind.wind.x,
+      cloudWindY: wind.wind.y,
+      cloudSpeed: world.cloudSpeed,
+      cloudScale: world.cloudScale,
+      cloudDensity: world.cloudDensity,
+    },
+    gameTime,
+  );
 };

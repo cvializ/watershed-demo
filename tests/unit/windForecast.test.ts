@@ -249,8 +249,8 @@ test.describe("the wind the weather pane sets", () => {
   });
 
   test("the wind the field rides is drawn, not read off the sliders", () => {
-    const simulationSource = readFileSync(
-      "src/renderer/systems/simulation.ts",
+    const uniformSyncSource = readFileSync(
+      "src/renderer/systems/uniformSyncSystem.ts",
       "utf8",
     );
 
@@ -261,7 +261,7 @@ test.describe("the wind the weather pane sets", () => {
     // a field cannot drift apart from each other's history (the same trail is
     // handed to both views).
     expect(
-      simulationSource.match(/const wind = trackWind\(world, gameTime\)/g) ??
+      uniformSyncSource.match(/const wind = trackWind\(world, gameTime\)/g) ??
         [],
     ).toHaveLength(1);
     // And the crop's gusts ride that same drawn wind, kept on the crop's own
@@ -270,15 +270,15 @@ test.describe("the wind the weather pane sets", () => {
     // angle to it, and a change of wind carries a gust on from wherever the
     // old wind left it.
     expect(
-      simulationSource.match(
+      uniformSyncSource.match(
         /cropGustTracker\.trail\(\s*\{\s*cloudWindX: wind\.wind\.x,\s*cloudWindY: wind\.wind\.y,?\s*\},\s*gameTime,?\s*\)/g,
       ) ?? [],
     ).toHaveLength(1);
 
     // And the wind the clouds are handed is the drawn one too, so the sky and
     // the crop ride the same wind rather than the crop lagging the sky.
-    expect(simulationSource).toContain("cloudWindX: wind.wind.x");
-    expect(simulationSource).toContain("cloudWindY: wind.wind.y");
+    expect(uniformSyncSource).toContain("cloudWindX: wind.wind.x");
+    expect(uniformSyncSource).toContain("cloudWindY: wind.wind.y");
 
     // The pane can dial the interval anywhere in the window, and anything
     // outside it is clamped into it - so a setting of nothing at all still

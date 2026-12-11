@@ -12,7 +12,7 @@ import {
   Position,
   Velocity,
 } from "src/components/components";
-import { createGameWorldContext } from "src/context";
+import { createGameWorldContext, type GameWorldContext } from "src/context";
 import { setOrganicMatterDepositor } from "src/scene/resources/organicMatterDeposition";
 import { setSurfaceMaterialTexture } from "src/scene/resources/surfaceMaterialTexture";
 import { createSurfaceMaterialTexture } from "src/scene/resources/textures/surfaceMaterial";
@@ -122,14 +122,14 @@ test.describe("Animal movement", () => {
 
   // The system reads the terrain texture from the resource holder the water
   // simulation publishes it to, so tests publish one up front.
-  const useGrassyTerrain = (): ReturnType<
-    typeof createSurfaceMaterialTexture
-  > => {
+  const useGrassyTerrain = (
+    world: GameWorldContext,
+  ): ReturnType<typeof createSurfaceMaterialTexture> => {
     const surfaceMaterialTexture = createSurfaceMaterialTexture(
       TEXTURE_SIZE,
       TERRAIN_SIZE,
     );
-    setSurfaceMaterialTexture(surfaceMaterialTexture);
+    setSurfaceMaterialTexture(world, surfaceMaterialTexture);
     return surfaceMaterialTexture;
   };
 
@@ -137,7 +137,7 @@ test.describe("Animal movement", () => {
 
   test("moves and grazes while the simulation is running", () => {
     const world = createWorld(createGameWorldContext());
-    const surfaceMaterialTexture = useGrassyTerrain();
+    const surfaceMaterialTexture = useGrassyTerrain(world);
 
     const animal$ = addAnimal(world, { x: 0, y: 1.0, z: 0 });
 
@@ -156,7 +156,7 @@ test.describe("Animal movement", () => {
 
   test("freezes movement and grazing while the simulation is paused", () => {
     const world = createWorld(createGameWorldContext());
-    const surfaceMaterialTexture = useGrassyTerrain();
+    const surfaceMaterialTexture = useGrassyTerrain(world);
 
     const animal$ = addAnimal(world, { x: 0, y: 1.0, z: 0 });
     const startX = Position.x[animal$];
@@ -195,7 +195,9 @@ test.describe("Organic matter deposition", () => {
   const FRAME_SECONDS = 0.5; // deliberately chunky: it stands for game time, so pats come due quickly
 
   /** Publish a depositor that remembers every declaration, and hand back what it collected. */
-  const recordDeposits = (): {
+  const recordDeposits = (
+    world: GameWorldContext,
+  ): {
     deposits: { x: number; y: number; radius: number; amount: number }[];
   } => {
     const recorded: {
@@ -204,7 +206,7 @@ test.describe("Organic matter deposition", () => {
       radius: number;
       amount: number;
     }[] = [];
-    setOrganicMatterDepositor((deposit) => {
+    setOrganicMatterDepositor(world, (deposit) => {
       recorded.push(deposit);
       return true;
     });
@@ -225,9 +227,10 @@ test.describe("Organic matter deposition", () => {
   test("drops organic matter where it stands, in terrain coordinates", () => {
     const world = createWorld(createGameWorldContext());
     setSurfaceMaterialTexture(
+      world,
       createSurfaceMaterialTexture(TEXTURE_SIZE, TERRAIN_SIZE),
     );
-    const { deposits } = recordDeposits();
+    const { deposits } = recordDeposits(world);
 
     addAnimal(world, { x: 0, y: 1.0, z: 0 });
 
@@ -254,9 +257,10 @@ test.describe("Organic matter deposition", () => {
   test("keeps its pats to itself while the simulation is paused", () => {
     const world = createWorld(createGameWorldContext());
     setSurfaceMaterialTexture(
+      world,
       createSurfaceMaterialTexture(TEXTURE_SIZE, TERRAIN_SIZE),
     );
-    const { deposits } = recordDeposits();
+    const { deposits } = recordDeposits(world);
 
     addAnimal(world, { x: 0.5, y: 1.0, z: -0.5 });
     world.isPaused = true;
@@ -275,9 +279,10 @@ test.describe("Organic matter deposition", () => {
   test("drops at roughly the cadence it was written with", () => {
     const world = createWorld(createGameWorldContext());
     setSurfaceMaterialTexture(
+      world,
       createSurfaceMaterialTexture(TEXTURE_SIZE, TERRAIN_SIZE),
     );
-    const { deposits } = recordDeposits();
+    const { deposits } = recordDeposits(world);
 
     addAnimal(world, { x: 0, y: 1.0, z: 0 });
 
@@ -304,15 +309,16 @@ test.describe("Animal behaviour state", () => {
 
   const scene = new THREE.Scene();
 
-  const useGrassyTerrain = (): void => {
+  const useGrassyTerrain = (world: GameWorldContext): void => {
     setSurfaceMaterialTexture(
+      world,
       createSurfaceMaterialTexture(TEXTURE_SIZE, TERRAIN_SIZE),
     );
   };
 
   test("seeds wander and deposit cadence on the entity", () => {
     const world = createWorld(createGameWorldContext());
-    useGrassyTerrain();
+    useGrassyTerrain(world);
 
     const animal$ = createAnimal(world, 0, 0.5, 0);
 
@@ -342,7 +348,7 @@ test.describe("Animal behaviour state", () => {
 
   test("advances the cadence on the entity as the animal steps", () => {
     const world = createWorld(createGameWorldContext());
-    useGrassyTerrain();
+    useGrassyTerrain(world);
 
     const animal$ = createAnimal(world, 0, 0.5, 0);
     const startSinceDeposit = AnimalBehaviour.secondsSinceDeposit[animal$];
@@ -363,7 +369,7 @@ test.describe("Animal behaviour state", () => {
 
   test("survives a storage round-trip", () => {
     const world = createWorld(createGameWorldContext());
-    useGrassyTerrain();
+    useGrassyTerrain(world);
 
     const animal$ = createAnimal(world, 0, 0.5, 0);
     animalSystem(world, scene, 1.0);

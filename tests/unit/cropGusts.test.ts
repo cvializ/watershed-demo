@@ -501,8 +501,8 @@ test.describe("gusts over the cultivated crop", () => {
       expect(materialSource).toMatch(/uGustSetTime: \{ value: 0 \}/);
     }
 
-    const simulationSource = readFileSync(
-      "src/renderer/systems/simulation.ts",
+    const uniformSyncSource = readFileSync(
+      "src/renderer/systems/uniformSyncSystem.ts",
       "utf8",
     );
 
@@ -510,22 +510,22 @@ test.describe("gusts over the cultivated crop", () => {
     // the reflections view - from one tracked trail, so the crop follows the
     // sliders and their history instead of waving at a direction nobody set.
     expect(
-      simulationSource.match(
+      uniformSyncSource.match(
         /uWind\.value\.set\(cropGusts\.wind\.x, cropGusts\.wind\.y\)/g,
       ) ?? [],
     ).toHaveLength(2);
     expect(
-      simulationSource.match(/uGustDrift\.value\.set\(/g) ?? [],
+      uniformSyncSource.match(/uGustDrift\.value\.set\(/g) ?? [],
     ).toHaveLength(2);
     expect(
-      simulationSource.match(/uGustSetTime\.value = cropGusts\.windSetTime/g) ??
+      uniformSyncSource.match(/uGustSetTime\.value = cropGusts\.windSetTime/g) ??
         [],
     ).toHaveLength(2);
 
     // And the wind the trail rides is drawn once per pass, so the two views of
     // a field cannot drift apart from each other's history.
     expect(
-      simulationSource.match(/const wind = trackWind\(world, gameTime\)/g) ??
+      uniformSyncSource.match(/const wind = trackWind\(world, gameTime\)/g) ??
         [],
     ).toHaveLength(1);
   });

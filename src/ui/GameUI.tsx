@@ -6,7 +6,7 @@ import {
 import { POLLUTANT_SPECIES } from "@/gpu/waterFlowSimulation/variables/createGpuWaterQuality";
 
 import { getGameClock } from "@/renderer/resources/loop";
-import { waterSimulation } from "@/renderer/systems/init/simulation";
+import { getWaterSimulation } from "@/resources";
 import { trackWind } from "@/renderer/resources/wind";
 import {
   clearWorldStorage,
@@ -34,7 +34,7 @@ export const GameUI = ({ world }: GameUiProps) => {
   // wind is aimed, and the forecast eases towards that over the interval the
   // "change interval" slider dials in. Sampled on the game clock so the
   // displayed numbers are the ones the shaders are being handed.
-  const clock = getGameClock();
+  const clock = getGameClock(world);
   const wind = trackWind(
     world,
     clock === null ? 0 : clock.getTime(),
@@ -42,13 +42,13 @@ export const GameUI = ({ world }: GameUiProps) => {
 
   // Get material under cursor from painting system
   const getMaterialUnderCursor = (): string | null => {
-    const manager = getTerrainPaintingManager();
+    const manager = getTerrainPaintingManager(world);
     return manager !== null ? manager.getMaterialUnderCursor() : null;
   };
 
   // Save surface materials from painting system
   const saveSurfaceMaterials = (): boolean => {
-    const manager = getTerrainPaintingManager();
+    const manager = getTerrainPaintingManager(world);
     if (manager === null) return false;
     const paintingSystem = manager.getPaintingSystem();
     return paintingSystem !== null
@@ -58,7 +58,7 @@ export const GameUI = ({ world }: GameUiProps) => {
 
   // Load surface materials from painting system
   const loadSurfaceMaterials = (): boolean => {
-    const manager = getTerrainPaintingManager();
+    const manager = getTerrainPaintingManager(world);
     if (manager === null) return false;
     const paintingSystem = manager.getPaintingSystem();
     return paintingSystem !== null
@@ -117,6 +117,7 @@ export const GameUI = ({ world }: GameUiProps) => {
 
   // Stops every registered emitter; substance already released keeps travelling with the water.
   const handleClearPollutantsClick = () => {
+    const waterSimulation = getWaterSimulation(world);
     if (waterSimulation) {
       waterSimulation.clearPollutantSources();
     }

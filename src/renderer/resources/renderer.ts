@@ -1,21 +1,26 @@
 import * as THREE from "three";
 
-let _renderer: THREE.WebGLRenderer | null = null;
+import type { GameWorldContext } from "@/context";
+import { getGameResources } from "@/resources";
 
-export const createRendererResource = () => {
+export const createRendererResource = (
+  world: GameWorldContext,
+): THREE.WebGLRenderer => {
   // Enable WebGL 2.0 for barycentric coordinates support
-  _renderer = new THREE.WebGLRenderer({
+  const renderer = new THREE.WebGLRenderer({
     antialias: true,
     powerPreference: "high-performance", // Prefer WebGL 2.0
   });
-  _renderer.setSize(innerWidth, innerHeight);
-  _renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  document.getElementById("app")!.appendChild(_renderer.domElement);
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  document.getElementById("app")!.appendChild(renderer.domElement);
 
-  return _renderer;
+  getGameResources(world).renderer = renderer;
+
+  return renderer;
 };
 
-/** Get the global renderer instance */
-export const getRenderer = (): THREE.WebGLRenderer | null => {
-  return _renderer;
-};
+/** Get the world's renderer instance, or null before it is created. */
+export const getRenderer = (
+  world: GameWorldContext,
+): THREE.WebGLRenderer | null => getGameResources(world).renderer;

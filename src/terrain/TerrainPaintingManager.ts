@@ -1,6 +1,8 @@
 import * as THREE from "three";
 
+import type { GameWorldContext } from "@/context";
 import type { TerrainHeightEditor } from "@/gpu/waterFlowSimulation/variables/createTerrainHeightEditing";
+import { getGameResources } from "@/resources";
 import type { SurfaceMaterialType } from "@/scene/resources/textures/surfaceMaterial";
 import type { TerrainPainter } from "@/terrain/paintTerrain";
 
@@ -57,32 +59,36 @@ export type TerrainPaintingManager = {
   undo: () => boolean;
 };
 
-/**
- * Global terrain painting manager instance.
- * This is a singleton that coordinates between React UI and the painting system.
- */
-let _terrainPaintingManager: TerrainPaintingManager | null = null;
-let terrainPainterInstance: TerrainPainter | null = null;
-let paintingSystemInstance: TerrainPaintingSystem | null = null;
-
-/** Undo stack for terrain state */
-let undoStack: TerrainGeometryState[] = [];
 const MAX_UNDO_STACK_SIZE = 10;
 
 /**
- * Get the global terrain painting manager.
+ * Get the world's terrain painting manager, or null before it is created.
  */
-export const getTerrainPaintingManager = (): TerrainPaintingManager | null => {
-  return _terrainPaintingManager;
-};
+export const getTerrainPaintingManager = (
+  world: GameWorldContext,
+): TerrainPaintingManager | null =>
+  getGameResources(world).terrainPaintingManager;
 
 /**
- * Create and initialize the global terrain painting manager.
+ * Create and initialize the world's terrain painting manager. Idempotent: a
+ * second call hands back the manager already created for that world.
+ *
+ * The manager used to be a module singleton that coordinated React UI and the
+ * painting system across whichever world happened to be running; it now lives
+ * on the world it paints, so a load that rebuilds the simulation cannot leave
+ * the previous manager's painter or undo stack behind.
  */
-export const createTerrainPaintingManager = (): TerrainPaintingManager => {
-  if (_terrainPaintingManager) {
-    return _terrainPaintingManager;
+export const createTerrainPaintingManager = (
+  world: GameWorldContext,
+): TerrainPaintingManager => {
+  const resources = getGameResources(world);
+  if (resources.terrainPaintingManager) {
+    return resources.terrainPaintingManager;
   }
+
+  let terrainPainterInstance: TerrainPainter | null = null;
+  let paintingSystemInstance: TerrainPaintingSystem | null = null;
+  let undoStack: TerrainGeometryState[] = [];
 
   // Create painting system with default config
   paintingSystemInstance = createTerrainPaintingSystem({
@@ -91,7 +97,7 @@ export const createTerrainPaintingManager = (): TerrainPaintingManager => {
     brushRadius: 2.0,
   });
 
-  _terrainPaintingManager = {
+  const manager: TerrainPaintingManager = {
     getTerrainPainter: () => terrainPainterInstance,
 
     getPaintingSystem: () => paintingSystemInstance,
@@ -189,5 +195,7 @@ export const createTerrainPaintingManager = (): TerrainPaintingManager => {
     },
   };
 
-  return _terrainPaintingManager;
+  resources.terrainPaintingManager = manager;
+
+  return manager;
 };

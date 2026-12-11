@@ -27,7 +27,7 @@ export const cameraInitSystem: RendererInitSystem = (
     // Create OrbitControls when camera is added
     const domElement = renderer.domElement;
     const camera = getObject(GeneralObjectEnum.Camera) as THREE.Camera;
-    const controls = createCameraControlsResource(camera, domElement);
+    const controls = createCameraControlsResource(world, camera, domElement);
 
     // Keyboard flight: WASD pan, Q/E orbit, F/R tilt about the pivot, Z/X zoom.
     // The scene camera is an OrthographicCamera (see createCameraResource), which
@@ -44,6 +44,6 @@ export const cameraInitSystem: RendererInitSystem = (
 
     // Clean up keyboard input first, then the controls it drives
     disposeKeyboardCamera();
-    disposeCameraControls();
+    disposeCameraControls(world);
   });
 };

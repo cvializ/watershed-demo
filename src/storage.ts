@@ -17,7 +17,7 @@ import {
 import { getControls } from "@/renderer/resources/camera";
 import { getRenderer } from "@/renderer/resources/renderer";
 import { recreateSimulationWithSavedState } from "@/renderer/systems/init/simulation";
-import { waterSimulation } from "@/renderer/systems/init/simulation";
+import { getGameResources, getWaterSimulation } from "@/resources";
 import {
   detachSceneForLoad,
   reinitSceneObservers,
@@ -44,16 +44,15 @@ import {
 // the snapshot serializer takes every export as-is - no `instanceof Function`
 // filter, which would silently drop a component if a helper were ever added.
 const components = Object.values(Components);
-let serializer: (
-  selectedEntities?: readonly number[],
-) => ArrayBuffer | undefined;
 
 // TODO: create serializer and deserializer right after world is initialized.
-// Initialize serializers on first use (after world is created)
+// Initialize serializers on first use (after world is created). The serializer
+// hangs on the world's resources so the save path reads the one built for this
+// world rather than a module-level function.
 export const initSerializers = (world: GameWorldContext) => {
   logger.info("[storage:serializer:init]");
 
-  serializer = createSnapshotSerializer(world, components);
+  getGameResources(world).serializer = createSnapshotSerializer(world, components);
 };
 
 /** Create a fresh deserializer for deserialization */
@@ -71,6 +70,12 @@ const serializeWorld = (
   logger.info("[serialize:start] Starting ECS world serialization");
 
   // Serialize ECS components to ArrayBuffer (no args = serialize all entities)
+  const serializer = getGameResources(world).serializer;
+  if (!serializer) {
+    logger.error("[serialize:error] Serializer not initialized");
+    throw new Error("serializer not initialized");
+  }
+
   const buffer = serializer();
   if (!buffer) {
     logger.error("[serialize:error] Serializer returned empty buffer");
@@ -179,7 +184,7 @@ export const saveToWorldStorage = async (
   world: GameWorldContext,
   storageKey = "ecs-snapshot",
 ): Promise<void> => {
-  const renderer = getRenderer();
+  const renderer = getRenderer(world);
   if (!renderer) {
     logger.warn(
       "[storage:save:error] Renderer not available for GPU state saving",
@@ -191,7 +196,7 @@ export const saveToWorldStorage = async (
   );
 
   // Save current camera state to context before serialization
-  const controls = getControls();
+  const controls = getControls(world);
   if (controls) {
     world.cameraPosition.x = controls.object.position.x;
     world.cameraPosition.y = controls.object.position.y;
@@ -214,7 +219,7 @@ export const saveToWorldStorage = async (
   }
 
   // Save terrain geometry state if available
-  const terrainStateManager = getTerrainStateManager();
+  const terrainStateManager = getTerrainStateManager(world);
   let terrainCheckpoint: string | null = null;
   if (terrainStateManager) {
     const checkpointState = terrainStateManager.createCheckpoint();
@@ -235,6 +240,7 @@ export const saveToWorldStorage = async (
 
   // Save GPU simulation state if available
   let gpuSimulationState: string | null = null;
+  const waterSimulation = getWaterSimulation(world);
   if (waterSimulation && renderer) {
     const allVars = waterSimulation.getAllVariables();
     const gpuCompute = waterSimulation.getGpuCompute();
@@ -383,7 +389,7 @@ export const loadFromWorldStorage = async (
   logger.info("[storage:load:camera] Restoring camera state...");
 
   // Restore camera state after deserialization
-  const controls = getControls();
+  const controls = getControls(world);
   if (controls) {
     controls.object.position.set(
       world.cameraPosition.x,
@@ -406,7 +412,7 @@ export const loadFromWorldStorage = async (
   }
 
   // Restore terrain geometry state from checkpoint if available
-  const terrainStateManager = getTerrainStateManager();
+  const terrainStateManager = getTerrainStateManager(world);
   logger.info(
     {
       hasTerrainManager: !!terrainStateManager,
@@ -452,6 +458,7 @@ export const loadFromWorldStorage = async (
     { hasGPUState: !!gpuSimulationState },
     "[storage:load:gpu] Checking GPU simulation state restoration (destroy & recreate)",
   );
+  const waterSimulation = getWaterSimulation(world);
   if (waterSimulation && gpuSimulationState) {
     try {
       // One reader for both directions of the format, so a snapshot written before substances existed simply arrives
@@ -494,11 +501,10 @@ export const loadFromWorldStorage = async (
       );
 
       // Recreate simulation with restored textures (surface material is handled in createSimulationResource)
-      const renderer = getRenderer();
+      const renderer = getRenderer(world);
       if (renderer) {
         recreateSimulationWithSavedState(
           world,
-          null, // scene not needed here
           renderer,
           {
             heightMapTexture: textures.heightMapTexture,
@@ -571,6 +577,7 @@ export const loadFromWorldStorage = async (
  * so it doesn't advance the simulation state.
  */
 const updateGPUSimulationUniforms = (world: GameWorldContext): void => {
+  const waterSimulation = getWaterSimulation(world);
   if (!waterSimulation) {
     logger.warn(
       "[storage:updateGPUSimulationUniforms] waterSimulation not initialized",
@@ -589,6 +596,7 @@ const updateGPUSimulationUniforms = (world: GameWorldContext): void => {
 const updateVisualizationUniformsAfterLoad = (
   world: GameWorldContext,
 ): void => {
+  const waterSimulation = getWaterSimulation(world);
   if (!waterSimulation) {
     logger.warn(
       "[storage:updateVisualizationUniformsAfterLoad] waterSimulation not initialized",
@@ -663,7 +671,7 @@ const updateVisualizationUniformsAfterLoad = (
           gpuCompute.getCurrentRenderTarget(heightMapVariable);
         updateTerrainGeometryFromRenderTarget(
           heightRenderTarget,
-          getRenderer()!,
+          getRenderer(world)!,
           waterSimulation.getTerrainHeightEditor(),
         );
       }

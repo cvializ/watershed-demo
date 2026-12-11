@@ -11,8 +11,7 @@ import { getObject } from "@/scene/resources/objectCache";
 import { getOrganicMatterDepositor } from "@/scene/resources/organicMatterDeposition";
 import { TERRAIN_SIZE } from "@/terrain/constants";
 import { logger } from "@/utils/logger";
-
-import { waterSimulation } from "./simulation";
+import { getWaterSimulation } from "@/resources";
 
 const SIM_SIZE = 512;
 
@@ -42,6 +41,7 @@ export const addWaterInitSystem: RendererInitSystem = (
   const canvas: HTMLElement = renderer.domElement;
 
   canvas.addEventListener("click", (event) => {
+    const waterSimulation = getWaterSimulation(world);
     if (!waterSimulation) {
       return;
     }
@@ -112,7 +112,7 @@ export const addWaterInitSystem: RendererInitSystem = (
       const species = world.pollutantSpecies;
 
       if (species === SPECIES_ORGANIC_MATTER) {
-        const depositOrganicMatter = getOrganicMatterDepositor();
+        const depositOrganicMatter = getOrganicMatterDepositor(world);
         if (depositOrganicMatter) {
           depositOrganicMatter({
             x,
